@@ -1,69 +1,72 @@
 ---
 title: "Invite your team"
-description: "Add teammates manually from Settings → Team, or auto-provision via SCIM."
+description: "Roles, seat limits by plan, and the invite dialog."
 ---
 
-## Two ways to add people
+Sentia workspaces are collaborative from the start — but seats are plan-limited, so pick roles deliberately.
 
-| Method | When to use | Provisioning speed |
-| --- | --- | --- |
-| **SCIM auto-provisioning** | Recommended for any workspace with > 10 users or strict IT requirements | Real-time (driven by IdP) |
-| **Manual invite** | Small pilot teams, or before SCIM is set up | Immediate (email link) |
+## Seat limits by plan
 
-## Manual invite (Owners & Admins)
+| Plan | Seats |
+| --- | --- |
+| **Free** | 1 |
+| **Pro** | 2 |
+| **Studio** | 5 |
+| **Enterprise** | Unlimited |
 
-Manual invites are sent one at a time from the team tab. The same flow runs inside the onboarding wizard's "Invite your team" step.
+When you hit the seat limit, the invite flow shows an upgrade prompt. Upgrade from **Settings → Billing**, or contact [hello@sentialabs.io](mailto:hello@sentialabs.io) for Enterprise.
+
+## Sending an invite
 
 <Steps>
-  <Step title="Open Settings → Team">
-    Press `⌘,` then click **Team**, or go to `app.sentialabs.ai/settings?tab=team`. From inside Settings → Team, `⌘I` opens the invite dialog directly.
+  <Step title="Open the invite dialog">
+    Click **Invite** in the top bar, or press `⌘,` → **Team** and then `⌘I` to open the invite dialog directly.
   </Step>
-  <Step title="Enter the invitee's email">
-    Paste a single work email address. Bulk CSV paste is not supported in the dialog — repeat the flow for each invitee, or use SCIM for larger seeding.
-  </Step>
-  <Step title="Pick a role">
-    Choose one of **Admin**, **Operator**, **Viewer**, **Billing**, or **Guest**. **Owner** is only available when the inviter is themselves an Owner. You can change roles later from the same tab.
+  <Step title="Enter the email and pick a role">
+    One email per invite. Choose **Admin**, **Operator**, **Viewer**, **Billing**, or **Guest** — the **Owner** role can only be granted by an existing Owner. You can change roles later from the same tab.
   </Step>
   <Step title="Send">
-    The invitee receives a magic link. They click → SSO with your IdP → land in the workspace. Pending invitations show in Settings → Team with **Resend** and **Revoke** actions.
+    The invitee gets a link, signs in through the hosted sign-in flow, and lands in your workspace. Pending invitations show in Settings → Team with **Resend** and **Revoke** actions.
   </Step>
 </Steps>
 
-<Note>
-  Invites only work for email domains your IdP is authoritative for. Adding a user from a personal domain will fail at SSO. For external collaborators, use the **Guest** role.
-</Note>
+On Enterprise, SCIM can provision and deprovision seats automatically from your IdP — see [SSO & SCIM](/admin/sso-scim).
 
 ## Roles
 
-Sentia has six workspace roles. Roles are enforced on every API request, and every change is audit-logged with actor, role, target, and timestamp.
+Six workspace roles. Every role change is audit-logged.
 
 | Role | Capabilities |
 | --- | --- |
-| **Owner** | Full control — billing, transfer ownership, delete workspace. Only an Owner can promote someone else to Owner. |
-| **Admin** | User management, integrations, security, design system context. Cannot manage other Owners. |
-| **Operator** | Runs simulations, manages populations and captures, uses Design Agent, saves reports. Most active researchers and designers land here. |
-| **Viewer** | Read-only: simulation results and reports. Cannot run simulations or modify config. Good for execs and observers. |
-| **Billing** | Invoices and payment methods only — no workspace data access. |
-| **Guest** | Resource-scoped, time-bounded external access for partners or consultants. |
+| **Owner** | Full control: billing, transfer ownership, delete workspace. |
+| **Admin** | User management, integrations, security; cannot manage owners. |
+| **Operator** | Run simulations, manage populations and captures. |
+| **Viewer** | View simulation results and reports only. |
+| **Billing** | Invoices and payment methods only, with no data access. |
+| **Guest** | Resource-scoped, time-bounded external access. |
 
-## Bulk seeding
+Role-based access is enforced on every request, with fine-grained per-resource permissions layered on top — a Guest's access is scoped to specific resources, not the whole workspace.
 
-For initial seeding of more than a handful of users, prefer **SCIM**. The in-app dialog accepts one email per invite and the team tab doesn't expose a CSV importer. SCIM also handles deprovisioning automatically.
+## Owner guardrails
+
+- Only an Owner can promote someone else to Owner or transfer ownership.
+- Demoting the **last remaining Owner** is blocked — promote a replacement first.
+- Deleting a workspace is Owner-only.
 
 ## What teammates see on first sign-in
 
-- **Owner / Admin** → the 5-step setup guide at `/onboarding` (Welcome → Invite team → Connect Figma → Build first population → Launch first simulation).
-- **Operator / Viewer / Billing / Guest** → `/welcome` with a workspace readiness summary (Figma, Population, First simulation, Calibration) and an **Enter Sentia** button.
+- **Owner / Admin** → the 3-step setup wizard at `/onboarding` (skippable via **Set up later**).
+- **Operator / Viewer / Billing / Guest** → `/welcome`, showing their role, a workspace readiness list (Figma · Population · First simulation · Sample report), and an **Enter Sentia** button.
 
-Returning users with onboarding completed land on `/overview`.
+Returning users land on `/overview`.
 
 ## Next
 
 <CardGroup cols={2}>
-  <Card title="Set up SCIM" icon="users-gear" href="/admin/sso-scim">
-    Auto-provisioning from your IdP — the long-term answer.
+  <Card title="Build your first panel" icon="users" href="/onboarding/first-population">
+    Once your team is in, build a focused panel for the first study.
   </Card>
-  <Card title="Build your first population" icon="users" href="/onboarding/first-population">
-    Once your team is in, build a focused cohort for the first study.
+  <Card title="Members & roles" icon="users-gear" href="/admin/members-and-roles">
+    Deeper role management and audit behavior.
   </Card>
 </CardGroup>

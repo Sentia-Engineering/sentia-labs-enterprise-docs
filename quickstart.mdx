@@ -1,136 +1,121 @@
 ---
 title: "Quickstart"
-description: "From sign-in to your first design simulation."
+description: "From sign-up to your first simulation report."
 ---
 
-This quickstart gets a researcher or designer from a new workspace to the first useful simulation. The shortest path is: connect Figma, define a small cohort, add a design or text scenario, and read the report.
+This quickstart takes you from a brand-new account to your first real simulation. The path: sign up, explore the seeded sample report, build a panel, then launch a simulation from the overview chat.
 
 <Note>
-  **Prerequisites:** Your workspace owner has finished SSO setup and invited you. If you don't have an invite, ping your CSM or [hello@sentialabs.io](mailto:hello@sentialabs.io).
+  **No invite needed.** Sentia is self-serve — click **Start for free** at [app.sentialabs.ai](https://app.sentialabs.ai) and you land on the Free plan. If your company uses Enterprise SSO, use the invite link from your workspace admin instead. See [Sign in](/onboarding/sso-setup).
 </Note>
 
-## Step 1 · Sign in
+## Step 1 · Sign up and look around
 
 <Steps>
-  <Step title="Open the dashboard">
-    Visit [app.sentialabs.ai](https://app.sentialabs.ai). You'll be redirected to your corporate identity provider (Okta, Entra ID, Google Workspace, etc.).
+  <Step title="Create your account">
+    Open [app.sentialabs.ai](https://app.sentialabs.ai) and click **Start for free**. Authentication runs through our hosted identity provider — there are no passwords to manage.
   </Step>
-  <Step title="Learn the nav">
-    The main areas are Overview (`O`), Design Agent (`D`), Simulations (`S`), Populations (`P`), Resource Library (`R`), and Settings (`⌘,`). Press `?` in the app to see shortcuts.
+  <Step title="Answer the 3-step setup">
+    Owners and Admins see a short wizard: your name and role, what you're deciding, and a confirmation that your workspace is ready. Click **Set up later** in the header to skip it. See [Onboarding checklist](/onboarding/checklist).
+  </Step>
+  <Step title="Land on Overview">
+    Everyone lands on `/overview` — a chat-first home where you create simulations by describing them. The sidebar has Simulations (`S`), Populations (`P`), and Resource library (`R`); press `?` anytime to see shortcuts.
   </Step>
 </Steps>
 
 <Tip>
-  Sentia is desktop-first. Use a laptop or external monitor for Design Agent, simulation reports, and comparison work.
+  Sentia is desktop-only and requires a viewport of at least 1024px. Use a laptop or external monitor.
 </Tip>
 
-## Step 2 · Connect Figma
+## Step 2 · Explore the sample report
 
-<Steps>
-  <Step title="Open Settings">
-    Press `I` or go to **Settings -> Integrations**.
-  </Step>
-  <Step title="Save the workspace Figma token">
-    Connect Figma with a personal access token that has `current_user:read`, `file_content:read`, and `file_comments:write`. See [Design Agent sources](/design-agent/sources).
-  </Step>
-  <Step title="Confirm access">
-    Paste a Figma file URL in Design Agent or the simulation wizard. If Sentia can read frames, setup is complete.
-  </Step>
-</Steps>
+There are no product tours — **the seeded sample is the tutorial**. Every new workspace starts with:
 
-## Step 3 · Build a first cohort
+- A ready panel: **Sample · Product teams evaluating analytics tools** (18 agents).
+- A completed simulation: **Sample · Pricing page test: usage-based vs seat-based framing** — Usage-based 61% vs Seat-based 39%, with the verdict *"Usage-based framing wins by 22 points, enterprise buyers dissent."*
+
+Open the sample report from **Simulations** and skim the chapters: the analysis (verdict, recommendations, concern hotspots), the audience (who reacted and how segments split), and methods & provenance (how the panel was grounded). This is exactly the shape your own reports will take.
+
+## Step 3 · Build your first panel
 
 <Steps>
   <Step title="Open Populations">
-    Press `P`, then create a new population.
+    Press `P`, then click **New population**.
   </Step>
   <Step title="Describe the audience">
-    Use a concrete research brief, such as "First-time enterprise workspace admins evaluating design-tool onboarding." Keep the first cohort narrow.
+    Write a concrete brief — *"Build a panel of agents grounded in behavioral science and your real usage data"* is the composer's promise, so give it something real: "Growth-stage PMs comparing analytics tools during a pricing review." The recruiter chat opens in a split screen with a live spec card. See [Build your first panel](/onboarding/first-population).
   </Step>
-  <Step title="Pick size">
-    Start with **50 agents**. Cohorts currently support **10-100 agents**; 50 is enough for first-pass design research while staying fast.
+  <Step title="Pick a size">
+    Presets are **Small (20)**, **Medium (50)**, and **Large (100)**. The ceiling depends on your plan — 50 agents per panel on Free, 200 on Pro, 500 on Studio, 1,000 on Enterprise. Over-cap sizes show an upgrade prompt.
   </Step>
   <Step title="Attach research if you have it">
-    Upload or attach transcripts, survey CSVs, persona docs, or recordings from the [Resource Library](/resource-library/research-artifacts). You can also build the first cohort from the brief alone.
+    Transcripts, survey CSVs, A/B history, and persona docs ground the twins in real language. You can also build the first panel from the brief alone — ungrounded fields are labeled honestly, never silently defaulted.
   </Step>
 </Steps>
 
-## Step 4 · Choose the design input
+Panels typically build in **2 to 3 minutes**.
 
-Pick one of two paths:
+## Step 4 · Run a simulation from the overview chat
 
-<CardGroup cols={2}>
-  <Card title="Use Design Agent" icon="pen-ruler" href="/design-agent/overview">
-    Best when you want to import a Figma file, generate variants, and send selected surfaces to simulation.
-  </Card>
-  <Card title="Use the simulation wizard" icon="wand-magic-sparkles" href="/simulations/wizard">
-    Best when you already know the study question and want to simulate Figma frames or a text scenario directly.
-  </Card>
-</CardGroup>
-
-For the fastest first run, start the simulation wizard with `N`.
-
-## Step 5 · Run the 3-step simulation wizard
+The overview chat agent is the primary way to create simulations. Press `N` from anywhere — it routes to `/overview` with the prompt focused.
 
 <Steps>
-  <Step title="Decision">
-    Choose **A/B Test**, **Open-ended**, or **Competitive**. Add the research question, scenario context, and visual input. Figma and plain text are the main first-week sources.
+  <Step title="Describe the decision">
+    Tell the agent what you're testing and against whom: *"Test our new pricing page against the panel I just built — does usage-based framing win?"*
   </Step>
-  <Step title="Population">
-    Select the cohort you just built. The wizard only lets you launch against ready populations with usable agents.
+  <Step title="Pick the input source">
+    Three sources, all available on every plan:
+
+    - **Plain-text** — paste or write the full context.
+    - **Figma** — import from a Figma file.
+    - **Live URL** — agents click, fill, and navigate a real page.
   </Step>
-  <Step title="Configure">
-    Use **Fast** mode for the first pass and 10-50 agents depending on cohort size. Use **Deep** when the question is high-stakes or you need stronger evidence.
+  <Step title="Check the estimate and launch">
+    Before launch you'll see **Estimated credits**: Fast mode costs 5 credits per agent (Claude Haiku — lower cost, faster results, good for iteration); Deep mode costs 25 credits per agent (Pro and above). Credits are charged when the run launches.
   </Step>
 </Steps>
 
-## Step 6 · Watch it run
+## Step 5 · Watch it run
 
-You'll land on the live run page. Watch these signals:
+The run streams live in the overview canvas. You'll see agents complete in waves, the preference split move, and — new in the current release — **each agent's reasoning streaming live** as it thinks. Stop the run only if the setup is wrong; if the result is merely surprising, let it finish.
 
-<CardGroup cols={2}>
-  <Card title="Agents completed" icon="users" href="/simulations/results">
-    Shows how many agents have finished the study.
-  </Card>
-  <Card title="Preference split" icon="chart-bar" href="/simulations/results">
-    For A/B and competitive runs, watch which option is gaining support.
-  </Card>
-  <Card title="Concerns per agent" icon="message-exclamation" href="/simulations/results">
-    A rising concern rate means the design needs closer reading.
-  </Card>
-  <Card title="Live verbatims" icon="message" href="/simulations/results">
-    Read early reasoning to catch obvious setup or audience mismatch issues.
-  </Card>
-</CardGroup>
+## Step 6 · Read the report
 
-## Step 7 · Read and save the report
+Completed runs open as a block-based report. Read in this order:
 
-Completed simulations open as a narrative report. For a design study, read in this order:
+1. **Analysis** — the verdict, key findings, recommendations, and concern hotspots.
+2. **Audience** — how segments split, population drivers, and representative quotes.
+3. **Methods & provenance** — how the panel was grounded, what evidence backed which fields, and run configuration.
 
-1. **Verdict and visual comparison** - confirm the evaluated surfaces and headline outcome.
-2. **Findings** - understand the strongest patterns.
-3. **Concern hotspots** - locate confusing, risky, or inaccessible parts of the design.
-4. **Recommendations** - turn objections into design follow-ups.
-5. **Population lens and voices** - check who reacted differently and pull representative quotes.
+Export a PDF with `⌘E`, or create a share link for stakeholders. Both are included on Free.
 
-Export or save the PDF when the evidence matters. Saved reports appear in [Resource Library -> Reports](/resource-library/reports).
+## Prefer the terminal?
 
-## You're done
+The same workflow is available from the `sentia` CLI and MCP server:
 
-That's your first simulation. From here, you have three productive next steps:
+```bash
+npm install sentia
+npx sentia login
+sentia population create "Growth-stage PMs comparing analytics tools" --size 50 --watch
+sentia simulate <populationId> "Test usage-based vs seat-based pricing framing" --mode fast --watch
+```
+
+See [Agent-native access](/concepts/agent-native) for the CLI, MCP server, and REST API.
+
+## Next steps
 
 <CardGroup cols={3}>
-  <Card title="Build a sharper cohort" icon="users-gear" href="/populations/build">
-    Add research artifacts, behavior patterns, traits, and demographic filters.
+  <Card title="Sharpen your panel" icon="users-gear" href="/populations/build">
+    Attach research artifacts and review provenance for every field.
   </Card>
-  <Card title="Use Design Agent" icon="pen-ruler" href="/design-agent/overview">
-    Import Figma, create variants, and send selected surfaces to simulation.
+  <Card title="Connect a data source" icon="plug" href="/integrations/overview">
+    Analytics, experimentation, and qualitative sources make twins measurably better.
   </Card>
-  <Card title="Upload research" icon="upload" href="/resource-library/research-artifacts">
-    Bring transcripts, surveys, and recordings into the workspace.
+  <Card title="Learn the concepts" icon="book-open" href="/concepts/overview">
+    Panels, simulations, calibration, credits, and the command layer.
   </Card>
 </CardGroup>
 
 <Note>
-  **Stuck or surprised by a result?** Your CSM is the fastest channel — they have visibility into your workspace and can review the run with you. For technical issues, [hello@sentialabs.io](mailto:hello@sentialabs.io) or check [service status](/reference/status).
+  **Stuck?** Email [hello@sentialabs.io](mailto:hello@sentialabs.io), or check [service status](/reference/status). Enterprise workspaces can also use their CSM's Slack Connect channel.
 </Note>

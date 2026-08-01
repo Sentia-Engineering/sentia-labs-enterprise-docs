@@ -1,78 +1,87 @@
 ---
 title: "Core concepts"
-description: "The current Sentia mental model for research and design teams."
+description: "The Sentia mental model: the decision loop, panels, simulations, calibration, credits, and the command layer."
 ---
 
-Sentia is organized around five concepts: **Design Agent**, **Simulations**, **Populations**, **Resource Library**, and the **Decision Lifecycle**.
+Sentia is built around one loop:
+
+```text
+Connect sources → Build grounded panels → Simulate decisions → Ship
+        ↑                                                        │
+        └────── SDK ties outcomes back ← Decision Hit Rate ←─────┘
+```
+
+You connect your sources, build **panels** of grounded digital twins, **simulate** the decision, ship, and then the SDK ties the shipped outcome back to the simulation that predicted it. Over time that produces a **Decision Hit Rate** — a measured record of how often the simulations were right.
+
+## Core concepts
 
 <CardGroup cols={2}>
-  <Card title="Design Agent" icon="pen-ruler" href="/design-agent/overview">
-    Import Figma files, generate editable surfaces, create variants, and hand selected designs to simulation.
+  <Card title="Panels & digital twins" icon="users" href="/populations/overview">
+    A panel is a reusable group of digital twins — agents grounded in census data, behavioral science, and your research. The nav item is "Populations"; panel size scales with plan (50–1,000 agents).
   </Card>
-  <Card title="Simulation" icon="flask" href="/simulations/overview">
-    A synthetic user study against one scenario and one population.
+  <Card title="Simulations" icon="flask" href="/simulations/overview">
+    One decision test against one panel: A/B, open-ended, or competitive, from plain text, Figma, or a Live URL.
   </Card>
-  <Card title="Population" icon="users" href="/populations/overview">
-    A reusable 10-100 agent cohort grounded in an audience brief, demographics, behavior traits, and research artifacts.
+  <Card title="Reports" icon="file-lines" href="/simulations/results">
+    Block-based, editable output: verdict, recommendations, population drivers, concern hotspot maps, accessibility audit, and methods & provenance.
   </Card>
-  <Card title="Resource Library" icon="file-lines" href="/resource-library/overview">
-    Research uploads and saved simulation or comparison reports.
+  <Card title="Insights" icon="diagram-project" href="/concepts/glossary">
+    The Product Decision Graph — how your decisions, surfaces, and segments connect over time. Enterprise plans; other plans see a lock chip.
   </Card>
-  <Card title="Decision Lifecycle" icon="rotate" href="/decisions/lifecycle">
-    The longer loop for teams that connect simulations to shipping, calibration, and release evidence.
+  <Card title="Resource Library" icon="box-archive" href="/resource-library/overview">
+    Research artifacts and saved reports, parsed into cited evidence.
+  </Card>
+  <Card title="Calibration" icon="bullseye" href="/calibration/overview">
+    Bind shipped outcomes to predictions and score them. Accuracy is measured, not asserted.
+  </Card>
+  <Card title="Credits" icon="coins" href="/reference/limits-and-quotas">
+    The usage currency. Every plan gets a monthly allowance in a credit wallet; runs are charged at launch. See [pricing](https://sentialabs.ai/pricing).
+  </Card>
+  <Card title="Agent-native access" icon="terminal" href="/concepts/agent-native">
+    One command layer behind four channels: web app, REST API (Pro+), the `sentia` CLI, and the MCP server.
   </Card>
 </CardGroup>
 
-## How they relate
-
-```text
-Research artifacts  ->  Population
-Figma / Design Agent -> Simulation -> Report -> Resource Library
-Report evidence      -> Design critique, product decision, or follow-up study
-```
-
-## Walking through a real flow
-
-<Steps>
-  <Step title="Upload context">
-    A researcher adds onboarding interview transcripts and survey comments to the Resource Library.
-  </Step>
-  <Step title="Build a cohort">
-    The team creates "first-time enterprise admins connecting Figma" as a 50-agent population.
-  </Step>
-  <Step title="Prepare surfaces">
-    A designer imports the onboarding Figma file into Design Agent and creates a security-forward variant.
-  </Step>
-  <Step title="Run a simulation">
-    The team sends both surfaces to simulation with the same prompt and population.
-  </Step>
-  <Step title="Read the report">
-    The report shows that the security-forward variant reduces access concerns but adds setup friction.
-  </Step>
-  <Step title="Save evidence">
-    The team saves the comparison report to the Resource Library and uses it in critique.
-  </Step>
-</Steps>
-
-## What grounds the agents
+## What grounds the twins
 
 Agents are not generic personas. They draw from:
 
 | Source | What it contributes |
 | --- | --- |
-| **Audience brief** | Who the cohort should represent and what context matters. |
-| **Demographic grounding** | Country, region, age, education, occupation, and related context. |
-| **Behavioral library** | Patterns such as setup abandonment, price checking, trust seeking, and privacy sensitivity. |
-| **Research artifacts** | Real language and concerns from transcripts, surveys, recordings, and persona docs. |
-| **Custom traits** | Workspace-specific dimensions such as AI literacy or security sensitivity. |
+| **Research artifacts** | Uploaded surveys, transcripts, A/B history, and persona docs parsed into cited evidence units. |
+| **Interview transcripts** | Interview-grounded twins are the default when transcripts exist — they reach roughly 83–86% of human test-retest consistency versus about 74% for demographics-only agents. |
+| **Product analytics** | Session event trails from connected analytics and experimentation tools, plus SDK autocapture. |
+| **Qualitative streams** | Support conversations and research repositories, indexed for retrieval. |
+| **Live product** | Crawled pages and browser walkthroughs of the real product. |
+| **Company context** | Settings → Company: what you sell, to whom, how you charge, who you compete with. |
+| **Census & behavioral science** | Census-derived demographic structure, Big Five personality, prospect-theory decision weighting. |
+
+Each twin carries a narrative profile and a memory stream; at simulation time it retrieves its most relevant memories before reflecting and deciding.
+
+## The calibration flywheel
+
+When you ship a decision, the SDK reports exposure and outcome events, and Sentia binds them to the simulation that predicted them:
+
+1. **Predict** — the simulation produces a probability, not just a verdict.
+2. **Ship & observe** — outcomes flow back via the SDK or connected sources.
+3. **Score** — predictions are scored with proper scoring rules (Brier score, log-loss), plus a dispersion ratio (target ≈ 1 — neither overconfident nor mushy) and a demographic-parity check.
+4. **Recalibrate** — online recalibration continuously adjusts, so the system improves rather than drifts.
+
+**Decision Hit Rate** is the headline number that falls out: the fraction of bound decisions where the simulation called it right. It is display-only — Sentia never edits it.
+
+Calibration reads are available on Studio and above; full calibration (including ground-truth backfill and org analytics) is Enterprise.
+
+## The command layer
+
+Everything above is driven through one command layer. The web app, REST API, `sentia` CLI, MCP server, CI, and Slack are just channels into it — every command execution is recorded in a ledger with its channel of origin. That's what "agent-native" means in practice: your own agents get the same verbs you do. See [Agent-native access](/concepts/agent-native).
 
 ## Where to go next
 
 <CardGroup cols={2}>
-  <Card title="Workspace tour" icon="map" href="/onboarding/workspace-tour">
-    Learn the dashboard areas and shortcuts.
+  <Card title="Simulation lifecycle" icon="rotate" href="/concepts/lifecycle">
+    Statuses, waves, convergence, and how reports get built.
   </Card>
   <Card title="Glossary" icon="book" href="/concepts/glossary">
-    Definitions in one place.
+    Every term, defined in one place.
   </Card>
 </CardGroup>

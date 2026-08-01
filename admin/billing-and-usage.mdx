@@ -1,116 +1,109 @@
 ---
 title: "Billing & usage"
-description: "Contract allocation, simulation usage tracking, and reading the usage dashboard."
+description: "Plans, credits, credit packs, auto-recharge, and how usage is metered."
 ---
 
-Sentia bills annually on an enterprise contract. Your contract allocates **simulation budget** (LLM call quota), **seats**, and **integration count**. The billing dashboard at Admin → Billing shows your real-time consumption against allocation.
+Sentia is **self-serve**: pick a plan, pay by card through Stripe, and spend **credits** on simulations. There's no trial — new signups land directly on the **Free** plan and can upgrade whenever they're ready. Billing lives in **Settings → Billing** and can be managed by anyone with the **Owner, Admin, or Billing** role.
 
-## What you're billed for
+## Plans
 
-| Resource | Unit | Notes |
-| --- | --- | --- |
-| **Simulation budget** | LLM calls per month | Token cost depends on per-agent prompt size; budget tracked in calls rather than tokens for predictability |
-| **Seats** | Active users per month | Users who signed in or were active in the last 30 days |
-| **Integrations** | Connected count | Some contracts cap integrations; most enterprise contracts are unlimited |
-| **Populations** | Active populations | Most contracts: unlimited |
-| **Storage** | GB stored | Includes captures, verbatim embeddings, audit logs |
+| | Free | Pro | Studio | Enterprise |
+| --- | --- | --- | --- | --- |
+| **Who it's for** | Anyone exploring an idea | Founders, designers, and researchers | Studios, agencies & in-house teams | Orgs with security & procurement needs |
+| **Credits included / month** | 1,000 | 5,000 | 50,000 | Committed volume |
 
-Pricing is contract-specific. Talk to your CSM for current pricing or to renegotiate scope.
+Current prices for every plan — including annual discounts and top-up rates — are on the [pricing page](https://sentialabs.ai/pricing). Pro subscribers can also choose a larger monthly credit bundle (5,000, 6,000, or 7,000 credits) at checkout.
 
-## Usage dashboard
+For Enterprise pricing, contact [hello@sentialabs.io](mailto:hello@sentialabs.io).
 
-`/admin/billing` shows:
+## Credits
 
-- **Current period usage** vs. allocation, with burn rate
-- **Days remaining in billing cycle**
-- **Projected end-of-cycle usage**
-- **Top consumers** — users, populations, simulation types by call volume
-- **Historical trend** — last 12 months
-- **Alerts** — when consumption is on track to exceed allocation
+Credits are Sentia's single usage currency. Every metered action has a fixed credit price:
 
-## Per-simulation cost preview
-
-Before launching a simulation, the wizard shows:
-
-- **Approximate LLM call count** — typically 3× agent count (Memory + Reflection + Decision per agent)
-- **Budget impact** — % of monthly allocation this run will consume
-- **Cost estimate** — your contract rate × call count
-
-You can adjust mode or agent count if the estimate exceeds what you want to spend.
-
-## Setting consumption alerts
-
-Workspace owners can configure:
-
-- **Warning threshold** (default: 75% of monthly allocation)
-- **Hard cap** (default: 100% — simulations blocked beyond)
-- **Notification routing** — email + Slack channel
-
-Alerts fire when crossing thresholds. The hard cap can be lifted ad hoc by your CSM for a launch surge.
-
-## Reading the usage breakdown
-
-Top consumers are surfaced for budget management:
-
-| Breakdown | Useful for |
+| Action | Credits |
 | --- | --- |
-| **By user** | Spot-check if one heavy user is dominating consumption |
-| **By population** | Some populations might be larger than needed; consider downsizing |
-| **By simulation mode** | If Deep runs dominate, audit whether they were all justified |
-| **By decision tag** | Which product areas consume the most budget |
-| **By integration** | Trigger-driven sims vs. manual — useful for tuning trigger rate limits |
+| Fast agent decision | 5 per agent |
+| Deep agent decision | 25 per agent |
+| Twin synthesis | 1 per agent |
+| Capture | 5 |
+| Analysis | 20 |
+| Evidence PDF parse | 50 |
+| Company context website ingest | 25 |
+| API call | 1 |
 
-## Reducing consumption
+Some options multiply the per-agent decision cost:
 
-If you're trending over allocation:
+| Option | Multiplier |
+| --- | --- |
+| Grounded (your research attached) | ×1.5 |
+| Social dynamics enabled | ×1.5 |
+| Browser walkthrough | ×4 |
 
-1. **Audit Deep-mode runs** — many can be Fast mode without sacrificing decision quality
-2. **Tune trigger rate limits** — if a Linear status change is firing simulations on tickets that don't need them, add `sentia:skip` labels
-3. **Use focused cohorts** — duplicate or narrow populations instead of running broad studies by habit
-4. **Validate before re-running** — confirm population health before re-running failed simulations
+<Tip>
+A quick mental model: a 100-agent fast run costs about 500 credits; the same run in deep mode costs about 2,500. Plan marketing describes plans in "simulations" at roughly **250 credits per simulation**. Before every run, the wizard shows **Estimated credits** so there are no surprises.
+</Tip>
 
-Your CSM can do a usage audit and recommend optimizations.
+## Buying more credits
 
-## Contract upgrades / amendments
+If you run low before your monthly allowance resets, buy a **credit pack** — available in 1,000, 2,500, and 5,000-credit sizes. Current pack prices are on the [pricing page](https://sentialabs.ai/pricing) and shown at checkout.
 
-Common scenarios:
+### Auto-recharge
 
-- **Mid-cycle uplift** — hit allocation mid-month; CSM provisions additional budget
-- **Annual renewal** — re-scope based on actual usage and projected next-year needs
-- **Add a workspace** — for new geo or business unit
-- **Add seats** — for team growth
+Never stall mid-study: turn on auto-recharge in Settings → Billing and Sentia tops you up automatically. You control:
 
-All contract changes are handled by your CSM. Usage data is shared transparently to inform the conversation.
+- **Threshold** — the credit balance that triggers a recharge
+- **Pack** — which credit pack to buy each time
+- **Monthly cap** — a hard ceiling on auto-recharge spend per month
 
-## Payment & invoicing
+Auto-recharge settings require the Owner, Admin, or Billing role.
 
-- **Annual billing** by default
-- **Invoiced** via Sentia AR
-- **Payment terms** — typically NET 30 or NET 60 per contract
-- **Procurement** — vendor onboarding handled by Sentia operations during initial contract signature
+## Payments
 
-For procurement, security, vendor-management questions: [hello@sentialabs.io](mailto:hello@sentialabs.io) with subject prefix `[PROCUREMENT]`.
+- **Stripe Checkout** — upgrades and credit packs go through Stripe's hosted checkout
+- **Stripe Customer Portal** — update your card, switch monthly/annual, view invoices, or cancel from Settings → Billing → Manage
+- **Monthly or annual** billing — annual billing is discounted; see the [pricing page](https://sentialabs.ai/pricing)
 
-## Usage API
+If a payment fails, Stripe retries and Sentia notifies your billing contact.
 
-Programmatic access to usage data:
+## Plan limits
 
-```
-GET /admin/usage?startDate=2026-04-01&endDate=2026-04-30&granularity=day
-```
+| Limit | Free | Pro | Studio | Enterprise |
+| --- | --- | --- | --- | --- |
+| Concurrent runs | 1 | 3 | 5 | 50 |
+| Agents per panel | 50 | 200 | 500 | 1,000 |
+| Seats | 1 | 2 | 5 | Unlimited |
+| Integrations | 3 | 5 | Unlimited | Unlimited |
+| Projects | 1 | Unlimited | Unlimited | Unlimited |
+| API rate limit (req/min) | 60 | 300 | 900 | Unlimited |
+| Browser agents per run | 2 | 5 | 10 | 20 |
 
-Returns per-day consumption by category. Useful for piping into your internal FinOps tooling. See [API reference](/api-reference/endpoint/admin-usage).
+Every plan also has a server-side per-run spending guardrail — a single run can never exceed its plan's ceiling, regardless of configuration.
 
-## Audit & compliance
+## What each tier unlocks
 
-All billing-relevant events are audit-logged:
+| Tier | Capabilities |
+| --- | --- |
+| **Free** | Evidence panels, PDF export, share links, SUS scoring, attributed quotes, MCP access, custom agent traits, social dynamics |
+| **Pro+** | Deep reasoning, competitive scenarios, REST API (read + write) |
+| **Studio+** | Calibration reads, webhooks, simulation schedules, multi-client workspaces |
+| **Enterprise** | SSO/SCIM, audit export, org analytics, full calibration, Insights (decision graph), ground-truth backfill, dedicated CSM |
 
-- Allocation changes (contract amendments)
-- Alert configurations
-- Hard-cap overrides
-- Manual budget grants (CSM-initiated)
+## Tracking usage
 
-Useful for FinOps audits and SOC 2 evidence.
+Settings → Billing shows your current balance, this month's consumption, and your transaction history. Programmatic equivalents:
+
+- `GET /workspace/entitlements` — your plan, limits, and capabilities
+- `GET /billing/transactions` — credit transaction history
+- `GET /workspace/wallet-settings` — balance and auto-recharge configuration
+
+See the [API reference](/api-reference/introduction) for details. API access requires Pro or above.
+
+## Reducing spend
+
+1. **Default to fast mode** — deep reasoning is 5× the credits; save it for high-stakes decisions
+2. **Right-size panels** — 50 well-chosen agents often answer the question 200 would
+3. **Watch the multipliers** — grounded and social each add 50%, browser walkthroughs cost 4×
+4. **Check Estimated credits** before launching, and adjust mode or agent count if it's more than the question is worth
 
 ## Next
 
@@ -118,7 +111,7 @@ Useful for FinOps audits and SOC 2 evidence.
   <Card title="Audit log" icon="clipboard-list" href="/admin/audit-log">
     Complete activity history for compliance.
   </Card>
-  <Card title="Limits & quotas" icon="gauge" href="/reference/limits-and-quotas">
-    Default limits and how to adjust them.
+  <Card title="Members & roles" icon="user-group" href="/admin/members-and-roles">
+    Give finance a dedicated Billing seat.
   </Card>
 </CardGroup>

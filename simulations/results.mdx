@@ -1,108 +1,71 @@
 ---
 title: "Reading results"
-description: "How to read the completed simulation report and turn it into design evidence."
+description: "The block-based report: chapters, evidence, collaboration, and turning findings into action."
 ---
 
-A completed simulation opens as a narrative report, not a tab tour. Read it like a research artifact: verify the inputs, understand the strongest patterns, inspect where the design failed, then decide what to do next.
+A completed simulation opens at `/simulations/[id]/results` as a **block-based report** — an editable, reorderable canvas with an outline rail. Read it like a research artifact: verify the inputs, understand the strongest patterns, then decide what to do next.
 
-## Recommended reading order
+## The fixed chapters
 
-<Steps>
-  <Step title="1. Verify the setup">
-    Confirm the evaluated Figma frames, Design Agent surfaces, scenario type, population, agent count, and method match the study you intended to run.
-  </Step>
-  <Step title="2. Read the verdict">
-    Use the headline result as orientation, not the final answer. Preference share is useful only after you understand why agents reacted that way.
-  </Step>
-  <Step title="3. Inspect visual comparison">
-    For design inputs, compare screenshots or surfaces so you know exactly what agents saw.
-  </Step>
-  <Step title="4. Read findings">
-    Findings explain the behavioral pattern behind the result. Look for evidence-backed statements, not just recommendations.
-  </Step>
-  <Step title="5. Review concerns and hotspots">
-    This is usually the highest-value section for designers. Find the copy, layout, trust, accessibility, or comprehension issues that created hesitation.
-  </Step>
-  <Step title="6. Check the population lens">
-    Look for trait, demographic, and behavioral slices that reacted differently. A split result can still be actionable if the split maps to launch strategy.
-  </Step>
-  <Step title="7. Pull voices">
-    Use representative quotes for critique notes, stakeholder readouts, or follow-up research planning.
-  </Step>
-</Steps>
-
-## Report sections
-
-| Section | What it helps answer |
+| Chapter | What it answers |
 | --- | --- |
-| **Hero / verdict** | What happened at the highest level? |
-| **Visual comparison** | What did agents evaluate? |
-| **Metrics strip** | How strong are the headline signals? |
-| **Findings** | What behavioral patterns explain the result? |
-| **Signals** | What excited or reassured agents? |
-| **Concern hotspots / concerns** | Where did the design create friction? |
-| **Recommendations** | What should the team try next? |
-| **Population analysis** | How did the cohort behave overall? |
-| **Population lens** | Which traits or audience slices matter? |
-| **Voices** | What quotes summarize agent reasoning? |
-| **Methodology** | How was the simulation run? |
+| **Analysis** | Findings and the evidence behind them. The core of the report. |
+| **Audience** | Who reacted and how — the panel profile and how slices differed. |
+| **Methods & provenance** | How the run was configured and grounded, so you can trust (or challenge) it. |
+| **Change from previous** | Only when the run has a predecessor: exactly what moved between iterations. This is the main comparison surface. |
 
-Some workspaces may also see a newer report view with sections such as **Recommended change**, **Friction map**, **Who reacted how**, **What they said**, **The panel**, and **Trustworthiness**.
+Read Analysis → Audience → Methods & provenance. For iteration work, start with Change from previous.
 
-## Live run signals
+## Blocks you can add
 
-Before completion, the live view helps you catch setup problems:
+The report is a canvas — add, reorder, and edit blocks:
 
-| Signal | Use |
+| Block | Use |
 | --- | --- |
-| **Agents completed** | Confirms the run is progressing. |
-| **Preference split** | Shows early distribution for A/B and competitive studies. |
-| **Simulated SUS** | Gives a usability-style read when available. |
-| **Population behavior** | Shows emerging behavior patterns. |
-| **Concerns per agent** | Flags friction density. |
-| **Live verbatims** | Lets you sanity-check whether agents understand the task. |
-| **Convergence** | Shows whether additional agents are still changing the distribution. |
+| **Note** | Your own commentary alongside the findings. |
+| **Hypothesis backlog** | Reframe findings as testable hypotheses for the next study. |
+| **Discussion guide** | Turn findings into a moderated-research guide. |
+| **Survey draft** | Draft follow-up survey questions from the findings. |
+| **File attachment** | Attach supporting files. |
+| **Live data** | Pin live workspace metrics — behavioral events, metric observations, latest qualitative ingest, or last ship event — next to the prediction. |
 
-## Comparison reports
+## Digging into the evidence
 
-From the Simulations list, select 2-3 completed runs and compare them. Comparison is useful when:
+- **Segment filter bar** — filter the whole report to one audience segment.
+- **Agent reasoning drawer** — open any agent to read its full reasoning trace.
+- **Artifact pins** — quotes and findings link back to pinned spots in the source artifacts, so evidence is inspectable, not asserted.
+- **Calibration context** — where your workspace has measured outcomes, the report shows how accurate similar past forecasts were.
 
-- Design Agent produced several variants.
-- You ran Fast then Deep and want to compare stability.
-- You tested the same design against different cohorts.
-- You need a concise side-by-side artifact for critique.
+## Sharing and collaboration
 
-Comparison PDFs can be saved to the [Resource Library](/resource-library/reports).
+- **Share links** — publish to `/share/[token]` for people outside the workspace.
+- **Comments and presence** — comment on blocks; see who else is reading.
+- **Exports** — PDF (`⌘E`) for the narrative; CSV of per-agent results for your own analysis.
 
-## Exporting and saving
+Save reports that influenced a decision to the [Resource Library](/resource-library/reports).
 
-Use the report actions to:
+## Acting on the report
 
-- Export a PDF.
-- Save the report to the Resource Library.
-- Schedule a recurring run when the study should repeat.
-- Push to Linear when that integration is enabled.
-- Open Ask AI for follow-up analysis.
-
-Save reports that influenced a decision. Do not save every exploratory run unless your team explicitly wants that archive.
+- **Create a Linear issue** from any individual recommendation, when Linear is connected.
+- **Schedule a recurring rerun** directly from the report (Studio and above), so a study that matters keeps re-measuring.
 
 ## How to use the answer
 
 | Result | What to do |
 | --- | --- |
-| Clear preference, low concern density | Use as support for moving the design forward. |
-| Clear preference, high concern density | Keep the direction but address hotspots before shipping or testing. |
-| Split preference by cohort slice | Segment the launch, messaging, or follow-up research. |
-| Low confidence or generic voices | Improve the cohort, attach better research, or sharpen the prompt. |
-| Surprising contradiction | Read voices and concerns before rerunning; the contradiction is often the useful signal. |
+| Clear preference, low concern density | Support for moving forward. |
+| Clear preference, high concern density | Keep the direction but fix the friction first. |
+| Split preference by segment | Segment the launch, messaging, or follow-up research. |
+| Generic voices, low confidence | Improve the panel or inputs before trusting the headline. |
+| Surprising contradiction | Read the reasoning drawers before rerunning; the contradiction is often the finding. |
 
 ## Next
 
 <CardGroup cols={2}>
+  <Card title="Convergence & confidence" icon="bullseye" href="/simulations/convergence">
+    What the stability and confidence numbers mean.
+  </Card>
   <Card title="Resource Library reports" icon="file-lines" href="/resource-library/reports">
     Save and share durable evidence.
-  </Card>
-  <Card title="Best practices" icon="trophy" href="/simulations/best-practices">
-    Patterns that make reports more reliable.
   </Card>
 </CardGroup>

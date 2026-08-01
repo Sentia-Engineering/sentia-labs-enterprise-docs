@@ -1,43 +1,59 @@
 ---
 title: "Release notes"
-description: "Customer-facing workflow changes in the current Sentia rollout."
+description: "Customer-visible changes to the Sentia platform, grouped by month."
 ---
 
-Sentia ships continuously. This page summarizes customer-visible changes that affect onboarding and day-to-day workflows. For real-time deploy notifications, use the Slack Connect channel with your CSM.
+Sentia ships continuously. This page summarizes changes that affect how you work day to day. For production service status, see [Service status](/reference/status).
 
-For production service status, see [Service status](/reference/status).
+## July 2026
 
-## May 2026
+### Self-serve plans and the credit wallet
 
-### Figma-first onboarding
+- Sentia is now self-serve: **Free, Pro, Studio, and Enterprise** (see [pricing](https://sentialabs.ai/pricing)). Sign-ups land on Free — no trial clock.
+- Usage runs on a **credit wallet**, visible in the top bar. Paid plans can buy credit packs; runs are charged at launch.
+- Settings reorganized into six tabs: General, Company, Team, Integrations, Developer, Billing.
 
-- The onboarding checklist now centers on Figma connection, cohort creation, first simulation, and saved reports.
-- Figma setup uses a workspace personal access token in **Settings -> Integrations**.
-- Required scopes are `current_user:read`, `file_content:read`, and `file_comments:write`.
+### The overview chat is now the primary creation flow
 
-### Design Agent
+- Describe a decision on the Overview and the agent builds the simulation with you. `N` focuses the prompt from anywhere.
+- **Live agent reasoning** streams into the run view — watch each agent think, wave by wave.
+- Reports are now **block-based and editable**, with analysis, audience, and methods & provenance chapters, plus tokenized share links.
 
-- Design Agent is now a primary dashboard area.
-- Teams can import Figma files, index surfaces, generate editable variants, inspect changes, and post summaries back to Figma.
-- Selected surfaces can be sent directly to simulation; each surface starts an independent run using the workspace default population.
+### Live URL simulations
 
-### Populations and Resource Library
+- A third input source joins Plain-text and Figma: **Live URL** — agents click, fill, and navigate a real page.
+- Saved **browser auth artifacts** let agents run behind a login; local URLs are auto-tunneled.
 
-- Population creation is now a behavioral cohort studio with 10-100 agent cohorts.
-- Resource Library includes **My research** for uploads and **Reports** for saved simulation or comparison evidence.
-- Supported research uploads include CSV, TSV, DAT, TXT, PDF, DOCX, MP3, WAV, M4A, FLAC, OGG, MP4, MOV, and WEBM.
+### Insights, Journeys, and Race
 
-### Simulation reports
+- **Insights** ships the Product Decision Graph — how your decisions, surfaces, and segments connect over time (Enterprise).
+- **Journeys** simulate multi-step flows rather than single screens.
+- **Race** runs two simulations head-to-head, live.
 
-- Completed simulations now open as narrative reports with verdict, visuals, metrics, findings, concerns, recommendations, population lens, voices, and methodology.
-- Comparison reports can compare 2-3 completed runs and be saved to the Resource Library.
+### Agent-native surface
 
-## What changed in the docs
+- The **`sentia` CLI** (`npm install sentia; npx sentia login`) covers the full workflow from terminal or CI.
+- The **Sentia MCP server** exposes 55 tools over stdio or hosted HTTP for Claude Code, Cursor, and your own agents — with confirm-before-mutate guardrails.
+- The **public REST API** is available on Pro and above, alongside SDK autocapture of exposure and outcome events.
 
-- Removed the old analytics-first quickstart from the primary onboarding path.
-- Updated simulation setup from a 4-step model to the current 3-step wizard.
-- Replaced older tab-based result guidance with the current report-reading workflow.
-- Added Design Agent, Resource Library, design system settings, custom traits, simulation schedules, and social dynamics docs.
+### Integrations
+
+- **Figma** now connects via OAuth, with plugin import and top-level screen indexing.
+- New providers: **Lovable** and **Databricks** — 19 providers total.
+- Company context ingest: point Sentia at your site and it drafts Settings → Company for you.
+
+### Calibration rework
+
+- Predictions are now scored with proper scoring rules (Brier, log-loss) plus dispersion and demographic-parity checks.
+- **Online recalibration** continuously adjusts, and your **Decision Hit Rate** is display-only — measured, never edited.
+
+### Removed
+
+- The Design Agent and the standalone `/design`, `/calibration`, `/agent-runs`, and `/decisions` routes have been removed. Decisions now live in the CLI, MCP, API, and the Insights graph; calibration surfaces moved into reports and Insights.
+
+## Earlier in 2026
+
+- Platform launch: panels of grounded digital twins (census + behavioral-science grounding, interview-grounded twins), the 3-step simulation model (A/B, open-ended, competitive), narrative reports, the Resource Library, and the first wave of analytics, experimentation, and qualitative integrations.
 
 ## Next
 
@@ -45,7 +61,7 @@ For production service status, see [Service status](/reference/status).
   <Card title="Quickstart" icon="rocket" href="/quickstart">
     Run the current first-study workflow.
   </Card>
-  <Card title="Support" icon="life-ring" href="/reference/support">
-    Channels for questions, bugs, and feedback.
+  <Card title="Limits & quotas" icon="gauge" href="/reference/limits-and-quotas">
+    What each plan includes.
   </Card>
 </CardGroup>

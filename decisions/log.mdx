@@ -1,90 +1,74 @@
 ---
-title: "The decisions log"
-description: "Track every product decision you've simulated, shipped, and calibrated against — in one place."
+title: "Decision log (agent-native)"
+description: "AgentDecision objects: create and query product decisions via API, CLI, and MCP."
 ---
 
-The **Decisions log** is an advanced release-loop surface for workspaces that connect simulations to shipped outcomes and calibration. It is not required for first-week design research onboarding, where most teams live in Design Agent, Simulations, Populations, and the Resource Library.
+The decision log is **agent-native**: decisions are `AgentDecision` objects you create and read through the REST API, the `sentia` CLI, and the Sentia MCP server. **There is no decisions page in the web app** — the visual layer is the Product Decision Graph on `/insights` (Enterprise).
 
-## What's in the log
+This design is deliberate: decisions are usually made where work happens — in a coding agent, a CI pipeline, a planning script — not on a dashboard.
 
-Each decision shows:
+## What an AgentDecision holds
 
-- **Question** — what was being evaluated
-- **State** — current lifecycle stage (Proposed / Simulated / Shipped / Validated / Reverted)
-- **Owner** — the teammate who initiated it
-- **Simulation summary** — distribution, confidence, headline prediction
-- **Calibration grade** — predicted vs. actual once shipped (if applicable)
-- **Linked artifacts** — Linear/Jira issue, Figma frames, PRDs, related decisions
+| Field | Purpose |
+| --- | --- |
+| `status` | Lifecycle stage. See [Decision lifecycle](/decisions/lifecycle). |
+| `title`, `hypothesis`, `audience` | What is being decided, the bet, and for whom. |
+| `ownerUserId` | The accountable teammate. |
+| `sourceIds[]`, `researchRunIds[]`, `simulationRunIds[]` | Links to the evidence: sources, research runs, and simulations. |
+| `evidence`, `confidence` | Supporting material and how sure the team is. |
+| `outcome` | What actually happened, once measured. |
+| `idempotencyKey` | Unique per workspace — safe retries from automation. |
+| `createdVia` | Where it came from (defaults to `api`). |
+| `metadata`, `provenance` | Free-form context and origin trail. |
+| `archivedAt` | Set when archived. |
 
-## Filters
+## API
 
-- **State** — narrow by lifecycle stage
-- **Owner** — your decisions, your team's, all
-- **Time window** — last 7d / 30d / 90d / custom
-- **Confidence range** — find high- or low-confidence decisions
-- **Calibration grade** — find decisions where Sentia was very accurate or notably off
-- **Tag** — custom tags (e.g., `pricing`, `onboarding`, `enterprise`)
+| Call | Purpose |
+| --- | --- |
+| `POST /api/v1/agent-decisions` | Create a decision. Requires the `agent_decisions:write` scope. Pass an `idempotencyKey` so retries never duplicate. |
+| `GET /api/v1/agent-decisions` | List decisions. Requires `agent_decisions:read`. |
+| `GET /api/v1/agent-decisions/{id}` | Read one decision (permission-checked per resource). |
+| `POST /api/v1/agent-decisions/{id}/bind` | Bind the decision to outcome sources — PRs, issues, experiments, flags, releases, metric windows, URLs, or manual outcomes. |
 
-`/` focuses search; `J`/`K` navigate rows; `Enter` opens the decision detail page.
+## CLI
 
-## What the log is for
+```bash
+# Log a decision
+sentia decide "Ship usage-based pricing to SMB" \
+  --hypothesis "Usage pricing lifts SMB conversion" \
+  --simulation sim_abc123
 
-Three real uses:
+# List decisions
+sentia decisions
 
-<CardGroup cols={2}>
-  <Card title="Audit trail" icon="clipboard-list" href="/admin/audit-log">
-    Every product decision is recorded with its prediction, what shipped, and how it actually performed. Useful for retrospectives, quarterly reviews, and onboarding new PMs.
-  </Card>
-  <Card title="Calibration trust" icon="rotate" href="/calibration/accuracy">
-    Browse decisions sorted by calibration grade to build a mental model of where Sentia is sharp and where it needs more grounding.
-  </Card>
-  <Card title="Pattern recognition" icon="chart-network" href="/calibration/drift">
-    Filter to `state=reverted` to find decisions that shipped and got pulled — often a teaching set for what to look for in future simulations.
-  </Card>
-  <Card title="Roadmap context" icon="map" href="/decisions/lifecycle">
-    When proposing a new decision similar to a past one, link to the prior decision — the prediction and calibration history give your team well-founded context.
-  </Card>
-</CardGroup>
+# Bind a decision to its shipped outcome
+sentia bind dec_xyz789 --pr github.com/acme/app/pull/412
+```
 
-## Decision detail page
+## MCP
 
-Click any decision row to open `/decisions/[id]`:
+The Sentia MCP server exposes the same operations, so coding agents and assistants can log a decision at the moment it is made — with the simulation that informed it linked automatically.
 
-- **Header** — question, hypothesis, success criteria, owner, state, tags
-- **Linked simulation(s)** — every simulation run for this decision (some decisions get re-simulated as scope changes)
-- **Calibration** — actuals once shipped, predicted vs. actual delta, accuracy grade
-- **Linked artifacts** — issues, frames, PRDs auto-pulled from your connected tools
-- **Activity** — full history of state transitions with timestamps and actors
-- **Comments** — team annotations (great for retros)
+## Binding closes the loop
 
-## Custom tags
+A decision by itself is a record. Binding it — to the simulation that forecast it and the PR, experiment, or metric window that shipped it — is what lets [ship detection](/calibration/ship-detection) and outcome measurement score the forecast and feed your [Decision Hit Rate](/calibration/overview).
 
-Add tags to organize:
+## The visual layer
 
-- By domain — `pricing`, `onboarding`, `notifications`, `mobile`
-- By campaign — `q2-launches`, `migration-2026`
-- By outcome — `revenue-positive`, `npsneutral`
-- By learning — `model-was-wrong`, `surprised-by-result`
+The **Product Decision Graph** at `/insights` (Enterprise) renders decisions, their evidence, and their measured outcomes as a connected graph — the browsable view over the API-native log.
 
-Tags are workspace-scoped. You can filter and report on them.
+## Access
 
-## Exporting
-
-Decisions log exports:
-
-- **CSV** — for analysis in spreadsheets
-- **PDF** — formatted report for quarterly business reviews
-- **JSON** — via API at `GET /decisions` — for piping into your own tooling
-
-See the [API reference](/api-reference/introduction).
+Creating and binding decisions requires the **Operator** role (or above) plus `agent_decisions:write`; reading requires `agent_decisions:read` plus per-resource permission.
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Decision lifecycle" icon="diagram-project" href="/decisions/lifecycle">
-    The full lifecycle: proposed → simulated → shipped → validated → reverted.
+    The seven statuses and what moves them.
   </Card>
-  <Card title="Calibration" icon="rotate" href="/calibration/overview">
-    How decisions become calibration events.
+  <Card title="Ship detection" icon="rocket" href="/calibration/ship-detection">
+    How bound decisions get measured.
   </Card>
 </CardGroup>

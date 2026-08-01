@@ -1,58 +1,65 @@
 ---
 title: "Simulation lifecycle"
-description: "What happens between launch and the completed report."
+description: "What happens between launch and the completed report — statuses, waves, and outcome binding."
 ---
 
-A simulation moves through a small set of stages. Knowing them helps you catch setup problems while a run is live and understand what appears in the completed report.
+A simulation moves through a small set of statuses. Knowing them helps you catch setup problems while a run is live and understand how the report gets built.
 
-## Stages
+## Statuses
+
+The API reports simulations as `pending`, `running`, `converging`, `completed`, `failed`, or `cancelled`.
 
 <Steps>
-  <Step title="Queued">
-    The run is accepted, configuration is validated, and work is assigned.
+  <Step title="Pending">
+    The run is accepted and configuration is validated. **Credits are charged at launch** — if your wallet can't cover the estimate, the run doesn't start.
   </Step>
   <Step title="Running">
-    Agents evaluate the scenario in waves. The live page updates completion count, preference split, concerns, verbatims, and other metrics.
+    Agents evaluate the scenario in waves. The run view streams completions, the preference split, concerns, and each agent's live reasoning.
   </Step>
   <Step title="Converging">
     Sentia checks whether additional agents are still changing the answer. Divisive studies may stay less stable because audience slices genuinely disagree.
   </Step>
   <Step title="Completed">
-    Final aggregation creates findings, concerns, recommendations, population analysis, voices, and methodology.
+    Aggregation and report generation finish. The report opens with analysis, audience, and methods & provenance chapters.
   </Step>
-  <Step title="Failed or canceled">
-    The run stops before completion. Inspect the failure reason, fix the setup if needed, and rerun.
+  <Step title="Failed or cancelled">
+    The run stops before completion. Inspect the reason, fix the setup if needed, and rerun.
   </Step>
 </Steps>
 
-## What to monitor live
+## Wave mechanics
 
-| Live signal | Why it matters |
-| --- | --- |
-| **Agents completed** | Confirms the run is moving. |
-| **Preference split** | Shows early choice distribution for A/B and competitive studies. |
-| **Concerns per agent** | Indicates friction density. |
-| **Live verbatims** | Helps confirm agents understand the prompt and audience. |
-| **Convergence** | Shows whether the distribution is stabilizing. |
+Runs don't fire all agents at once:
+
+1. **Wave 1 is stratified** — a deliberately representative slice of the panel, so early signal isn't skewed by sampling luck.
+2. **Convergence check** — after wave 1, Sentia estimates whether more agents would change the distribution.
+3. **Random waves** — remaining agents run in randomized waves until the run converges or the agent budget is spent.
+4. **Aggregate** — responses are aggregated, segmented, and scored.
+
+## Report-artifact lanes
+
+After convergence, the report is assembled in **isolated lanes** — verdict, recommendations, population drivers, concern hotspot maps, and accessibility audit maps are each generated independently. A failure in one lane doesn't take down the report; you get every lane that succeeded.
 
 ## Confidence vs. convergence
-
-These are different:
 
 | Metric | Meaning |
 | --- | --- |
 | **Convergence** | Whether adding agents is still changing the distribution. |
-| **Confidence** | How strongly supported the result appears, given the responses and cohort context. |
+| **Confidence** | How strongly supported the result appears, given the responses and panel context. |
 
-A study can converge to a split result. That is not a failure; it often means the design works for one slice of the cohort and not another.
+A study can converge to a split result. That's not a failure — it usually means the decision works for one segment and not another.
+
+## After completion: outcome binding
+
+A completed report isn't the end of the lifecycle. When you ship the decision, bind the real-world outcome to the run — via the SDK's exposure and outcome events, or explicitly with `sentia bind`. The binding creates a calibration snapshot, and a daily rollup feeds the recalibrator and your [Decision Hit Rate](/calibration/overview). Simulations that never get bound never teach the system anything.
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Reading results" icon="chart-mixed" href="/simulations/results">
-    Turn the completed report into design evidence.
+    Turn the completed report into decision evidence.
   </Card>
   <Card title="Convergence" icon="bullseye" href="/simulations/convergence">
-    Read stability signals in more detail.
+    Stability signals in more detail.
   </Card>
 </CardGroup>

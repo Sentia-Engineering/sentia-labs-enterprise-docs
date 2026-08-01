@@ -1,154 +1,71 @@
 ---
 title: "Auto-triggers"
-description: "Enterprise automation for launching simulations from workflow tools."
+description: "Launch simulations automatically from Linear, Jira, Figma, Slack, Productboard, or a deploy webhook."
 ---
 
-Auto-triggers are an enterprise automation layer for teams running many simulations per week. They are not part of the first-week Figma onboarding path; use the manual wizard or Design Agent handoff first, then enable triggers when the team has stable conventions.
+Auto-triggers launch simulations from events in your workflow tools. Use the chat agent or wizard first; enable triggers once the team has stable conventions.
 
-## The four built-in triggers
+## The five trigger sources
 
-| Source | Condition | Best for |
-| --- | --- | --- |
-| **Linear** | Issue status → "In Review" | Engineering-led teams who use Linear as their decision system |
-| **Jira** | Issue status → "In Review" | Same, on Jira |
-| **Figma** | Frame named `simulate`, or any frame on a `Testing` page | Design-led teams who validate designs before handoff |
-| **Slack** | `:simulate:` emoji reaction on a message | Ad-hoc cross-functional teams |
+| Source | Condition |
+| --- | --- |
+| **Linear** | Issue moves to a matching status; optional label filter. |
+| **Jira** | Issue moves to a matching status; optional project-key filter. |
+| **Figma** | Frame name contains a substring and/or page name matches exactly — at least one condition required. |
+| **Slack** | A configured emoji reaction is added to a message. The reaction name is required; there is no default. |
+| **Productboard** | Feature moves to a matching status. |
 
-You configure these per integration. See [Workflow integrations](/integrations/workflow).
+Configure per source in Settings → Integrations. Each trigger config carries:
+
+| Field | Default |
+| --- | --- |
+| `scenarioType` | `open_ended` |
+| `agentCount` | 500 (min 10, max 10,000) |
+| `autoRun` | `true` — launch immediately rather than queue for approval |
+| `notification` | Slack channel ID, post-results toggle, email fallback |
+| `enabled` | Per-config on/off switch |
+
+There is no global pause — disable configs individually. If more than one config matches the same event, the trigger fails with a hard `TRIGGER_CONFIG_AMBIGUOUS` error rather than guessing.
 
 ## How a trigger flows
 
-When a trigger fires, the simulation moves through a deterministic pipeline:
-
 <Steps>
   <Step title="Dedup">
-    Same trigger source + entity ID within 1 hour → ignored. (Redis-backed; 1-hour TTL.) Prevents accidental double-runs when issues flip statuses repeatedly.
+    Same source + entity within 1 hour → ignored. Prevents double-runs when issues flip statuses repeatedly.
   </Step>
   <Step title="Rate limit">
-    Per-workspace: 20 simulations / day from auto-triggers. Per-source sub-limits prevent runaway loops (e.g., max 10/day from Slack reactions).
+    Workspace-wide: 20 triggered simulations per day (default). Per-source daily caps: Linear 10, Jira 10, Figma 5, Slack 10, Productboard 10.
   </Step>
-  <Step title="Context enrichment">
-    Sentia automatically pulls:
-    - Issue title, description, and comments (Linear/Jira)
-    - Linked Figma frames
-    - Linked Notion/Confluence pages
-    - Slack thread + reacted message
-    
-    Plus Firecrawl-scrapes any external URLs found in the issue/message.
-  </Step>
-  <Step title="Population resolution">
-    Each integration has a default population set at configuration time. The trigger uses that population unless the issue specifies a label override (e.g., `population:smb-trial-users`).
-  </Step>
-  <Step title="Queue">
-    The simulation queues into the same Temporal workflow as a manually-launched run. Results land at the usual `/simulations/[id]` URL, plus a notification to the configured Slack channel.
+  <Step title="Launch">
+    The simulation uses the trigger's configured scenario, panel, and agent count, and runs through the same pipeline as a manual run. Completed results land at `/simulations/[id]/results`, with a Slack notification if configured.
   </Step>
 </Steps>
 
-## Setting up Linear / Jira triggers
+<Note>
+Triggers use exactly what you configure. There is no context enrichment — attempting to save or run a trigger with enrichment returns `422 TRIGGER_CONTEXT_ENRICHMENT_UNAVAILABLE`. There are no per-issue label overrides and no Slack slash commands; the Slack integration only responds to the configured reaction.
+</Note>
 
-<Steps>
-  <Step title="Connect Linear or Jira">
-    See [Workflow integrations](/integrations/workflow). OAuth via Nango — your CSM or a workspace owner does this once.
-  </Step>
-  <Step title="Configure the trigger">
-    Settings → Integrations → Linear (or Jira) → **Triggers**.
-    
-    - **Trigger status:** typically "In Review" — Sentia listens for status changes to this state.
-    - **Project filter:** which projects/teams to watch.
-    - **Default population:** which population to use when no label override is present.
-    - **Notification channel:** Slack channel for completion alerts.
-  </Step>
-  <Step title="Issue conventions">
-    For richer auto-context, encourage teammates to attach Figma URLs and link related PRDs in issue descriptions. Sentia auto-detects and includes them.
-  </Step>
-</Steps>
+## Deploy webhook
 
-### Per-issue overrides via labels
+Beyond the five workflow triggers, a deploy webhook simulates every deployment:
 
-| Label | Effect |
-| --- | --- |
-| `sentia:skip` | Don't simulate when this issue hits the trigger status |
-| `sentia:fast` | Use Fast mode instead of the integration default |
-| `sentia:deep` | Use Deep mode |
-| `population:<slug>` | Override the population — e.g., `population:enterprise-admins` |
-| `mode:custom` | Use a custom config the issue's reporter has pre-saved |
+- **Endpoint:** `POST /webhooks/deploy`, signed with your webhook secret (HMAC-SHA256).
+- **Sources:** `lovable`, `vercel`, `claude_artifacts`, or `custom`.
+- **Behavior:** the deployed URL is simulated automatically against your first READY panel.
 
-## Setting up Figma triggers
+This turns "we deployed a preview" into "a panel already walked through it."
 
-<Steps>
-  <Step title="Connect Figma">
-    See [Workflow integrations](/integrations/workflow#figma).
-  </Step>
-  <Step title="Choose your trigger convention">
-    Two options:
-    
-    - **Frame naming:** any frame whose name starts with `simulate` (case-insensitive) triggers when modified
-    - **Page naming:** every frame on a page named `Testing` triggers when modified
-    
-    Most teams pick one convention and stick with it.
-  </Step>
-  <Step title="Set a default population + scenario">
-    Figma triggers can't infer a population from the design. Set a workspace default + per-file-name overrides if needed.
-  </Step>
-</Steps>
+## Recurring runs
 
-## Setting up Slack triggers
-
-<Steps>
-  <Step title="Connect Slack">
-    See [Workflow integrations](/integrations/workflow#slack). Includes the `:simulate:` custom emoji bundle.
-  </Step>
-  <Step title="Configure the trigger emoji">
-    Defaults to `:simulate:`. Workspaces can rename to a custom emoji (some teams prefer `:sentia:`).
-  </Step>
-  <Step title="Set permission scope">
-    By default, anyone in the workspace can trigger via emoji. You can restrict to specific Slack user groups (e.g., `@product-team`).
-  </Step>
-</Steps>
-
-### What gets captured from Slack
-
-When `:simulate:` is reacted to a message, Sentia captures:
-
-- The reacted message content
-- The 5 messages before and 5 after (thread context)
-- Any image attachments
-- Any URL previews — Firecrawl-scraped for content
-
-## Slash commands
-
-The Slack integration also adds two slash commands:
-
-| Command | Effect |
-| --- | --- |
-| `/simulate <decision>` | Launch a simulation from chat. Sentia DMs you the wizard with prefilled context. |
-| `/shipped <issue-id-or-decision-id>` | Mark a decision as shipped — kicks off the 14-day calibration window. |
-
-## Disabling triggers temporarily
-
-Settings → Integrations → **Pause all triggers**. Useful during launch crunches when you don't want incidental issue movements to spawn simulations.
-
-You can pause per-source or globally. Manual launches continue to work.
-
-## Audit trail
-
-Every triggered simulation is audit-logged with:
-
-- Source (Linear / Jira / Figma / Slack)
-- Triggering entity (issue ID, frame ID, message TS)
-- Triggering user (the person who moved the status / reacted)
-- Resolved population
-- Auto-attached context
-
-Visible in Admin → Audit log and in the simulation detail page metadata.
+For time-based automation rather than event-based, use **simulation schedules** — recurring runs managed at `/settings/simulation-schedules`, or created directly from a completed report. See [Simulation schedules](/admin/simulation-schedules).
 
 ## Next
 
 <CardGroup cols={2}>
-  <Card title="Integrations overview" icon="plug" href="/integrations/overview">
-    Current Figma setup and enterprise connector categories.
+  <Card title="Workflow integrations" icon="plug" href="/integrations/workflow">
+    Connect Linear, Jira, Figma, Slack, and Productboard.
   </Card>
   <Card title="Best practices" icon="trophy" href="/simulations/best-practices">
-    Maximizing accuracy across populations and inputs.
+    Conventions that keep triggered runs useful.
   </Card>
 </CardGroup>

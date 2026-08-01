@@ -1,27 +1,30 @@
 ---
 title: "Reports"
-description: "Save simulation and comparison evidence in the Resource Library."
+description: "Save, share, and manage simulation evidence in the Resource Library."
 ---
 
 Reports are durable research artifacts created from Sentia results. Save them when a simulation influences a design, roadmap, or stakeholder decision.
 
-## What can be saved
+## What a saved report is
 
-| Source | What the saved report contains |
-| --- | --- |
-| **Simulation result** | Verdict, visuals, metrics, findings, concerns, recommendations, population lens, voices, and methodology. |
-| **Simulation comparison** | Side-by-side differences across 2-3 completed runs, including preference shift, confidence, concern density, visual evidence, and trait deltas. |
+A saved report is a **snapshot of the block canvas** — the report exactly as it was when saved, including its chapters (**Analysis**, **Audience**, **Methods & provenance**, and **Change from previous** when the run had a predecessor) and any blocks you added. Comparison across iterations lives inside the report as the Change from previous chapter; there is no separate comparison report type.
 
-Saved reports appear in **Resource Library -> Reports**.
+Saved reports appear in **Resource Library → Reports**. Titles can be up to 255 characters and descriptions up to 4,000.
 
-## Visibility
+## Visibility and scope
 
 | Visibility | Use when |
 | --- | --- |
 | **Private** | Draft analysis, exploratory work, or evidence you are not ready to share. |
 | **Workspace** | Decision reviews, research readouts, design critique, or shared planning. |
 
-Admins can review workspace report scopes and archived reports from settings.
+The list filters by scope: **mine**, **workspace**, or **all** (admins only). Changing a report's visibility is recorded as a `report.visibility_changed` event in the audit log.
+
+## Sharing and collaboration
+
+- **Share links** publish a report to `/share/[token]` for people outside the workspace.
+- **Comments and presence** work on saved reports just as on live ones.
+- **Ownership transfer** — reassign a report to another teammate when the owner changes roles or leaves.
 
 ## When to save a report
 
@@ -29,7 +32,6 @@ Save when:
 
 - The run answers a real design or product question.
 - You plan to cite the evidence in critique, planning, or a PRD.
-- You compared variants and need a stable artifact.
 - The report should survive beyond the simulation list filters.
 
 Do not save every exploratory run. Keep the Reports tab focused on evidence your team may return to.
@@ -40,7 +42,7 @@ Use a decision-oriented title:
 
 ```text
 Figma onboarding variants - first-time admins - May 2026
-Pricing page trust test - enterprise buyers - V2 comparison
+Pricing page trust test - enterprise buyers - V2 iteration
 Mobile setup flow - accessibility audit follow-up
 ```
 
@@ -48,9 +50,9 @@ Mobile setup flow - accessibility audit follow-up
 
 <CardGroup cols={2}>
   <Card title="Reading results" icon="chart-mixed" href="/simulations/results">
-    Understand the sections of a completed simulation report.
+    Understand the block-based report before saving it.
   </Card>
   <Card title="Research artifacts" icon="upload" href="/resource-library/research-artifacts">
-    Upload the source research that grounds future cohorts.
+    Upload the source research that grounds future panels.
   </Card>
 </CardGroup>

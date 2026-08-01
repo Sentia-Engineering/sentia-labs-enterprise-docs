@@ -1,36 +1,41 @@
 ---
-title: "Welcome to Sentia Labs Enterprise"
-description: "Import design work, build behavioral cohorts, and run synthetic user studies before you ship."
+title: "Welcome to Sentia"
+description: "Decision intelligence for product teams. Build panels of grounded digital twins, simulate decisions before you ship, and measure how often the simulations were right."
 ---
 
-Sentia is a **design research simulation platform** for enterprise UX research, design, and product teams. Connect Figma, define a behavioral cohort, and run synthetic users through design decisions before you spend cycles building or shipping.
+Sentia is a **decision-intelligence platform for product teams**. You connect your sources (analytics, research, transcripts, live URLs), build **panels** of AI agents grounded in census data, behavioral science, and your own research — we call them digital twins — and run **simulations** of product decisions: pricing, designs, roadmaps, messaging, segments. Then you close the loop: the Sentia SDK ties shipped outcomes back to the simulations that predicted them, so accuracy is **measured, not asserted**.
+
+Sentia is self-serve. **Start for free** at [app.sentialabs.ai](https://app.sentialabs.ai) — no trial clock, no sales call. Free, Pro, and Studio plans run on a credit wallet (see [pricing](https://sentialabs.ai/pricing)); Enterprise adds SSO/SCIM, audit export, org analytics, full calibration, and a dedicated CSM.
 
 <CardGroup cols={2}>
-  <Card title="10-minute quickstart" icon="rocket" href="/quickstart">
-    Run your first simulation today. From signing in to results in under 10 minutes.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Sign up, explore the seeded sample report, build a panel, and run your first simulation from the overview chat.
   </Card>
   <Card title="Onboarding checklist" icon="list-check" href="/onboarding/checklist">
-    The complete first-week setup: SSO, integrations, first population, first simulation.
+    The 3-step setup wizard and the in-app checklist, mapped item by item.
   </Card>
 </CardGroup>
 
 ## What you can do with Sentia
 
 <CardGroup cols={2}>
-  <Card title="Iterate in Design Agent" icon="pen-ruler" href="/design-agent/overview">
-    Import Figma files, generate editable surfaces, create variants, and move the strongest options into simulation.
+  <Card title="Build grounded panels" icon="users" href="/populations/overview">
+    Describe an audience in plain language. The panel recruiter builds digital twins from census grounding, behavioral science, and your research artifacts — with honest provenance for every field.
   </Card>
   <Card title="Simulate decisions" icon="flask" href="/simulations/overview">
-    Run behavioral cohorts through A/B preference, open-ended, or competitive studies. Get a report with findings, concerns, recommendations, and population lenses.
+    A/B, open-ended, or competitive scenarios from plain text, a Figma file, or a **Live URL** — agents click, fill, and navigate a real page. Watch agent reasoning stream live.
   </Card>
-  <Card title="Build research cohorts" icon="users" href="/populations/overview">
-    Compose 10-100 synthetic users from a natural-language audience brief, demographics, behavior patterns, traits, and uploaded research.
+  <Card title="Measure accuracy" icon="bullseye" href="/calibration/overview">
+    Bind simulations to shipped outcomes and track your **Decision Hit Rate**. Calibration is scored, recalibrated online, and never self-graded.
+  </Card>
+  <Card title="Connect your stack" icon="plug" href="/integrations/overview">
+    19 providers across analytics, experimentation, qualitative research, design, and workflow — plus SDK autocapture for exposure and outcome events.
+  </Card>
+  <Card title="Work agent-natively" icon="terminal" href="/concepts/agent-native">
+    One command layer across the web app, REST API (Pro+), the `sentia` CLI, and a 55-tool MCP server for your own agents.
   </Card>
   <Card title="Preserve evidence" icon="file-lines" href="/resource-library/overview">
-    Upload research inputs and save simulation or comparison reports in the Resource Library.
-  </Card>
-  <Card title="Configure workspace context" icon="sliders" href="/admin/design-system">
-    Add design system guidance, accessibility rules, custom traits, and team access controls.
+    Upload research artifacts, keep block-based editable reports, and share results with tokenized links.
   </Card>
 </CardGroup>
 
@@ -40,29 +45,29 @@ Every agent in a simulation runs through a three-step reasoning chain:
 
 <Steps>
   <Step title="Memory" icon="brain">
-    The agent recalls its demographic profile, behavioral traits, research memories, and relevant cohort context.
+    The agent retrieves relevant memories — its profile, research-grounded observations, and panel context. Retrieval runs on Claude Haiku.
   </Step>
   <Step title="Reflection" icon="lightbulb">
-    The agent reasons about the scenario, weighing its history, preferences, and concerns.
+    The agent reasons about the scenario on Claude Sonnet, weighing its history, preferences, and concerns. When social dynamics are on, a social pass lets it react to sampled peer rationales.
   </Step>
   <Step title="Decision" icon="check">
-    The agent commits to a choice with a confidence score, rationale, concerns, and an NPS prediction.
+    The agent commits to a choice with a confidence score, rationale, and concerns. Decisions run on Sonnet — or Claude Opus in **Deep** mode (Pro and above). Usability scoring uses **SUS**.
   </Step>
 </Steps>
 
-Results stream live, then compile into a decision report designed for critique, prioritization, and stakeholder review.
+Results stream live into the run view, then compile into a report with a verdict, recommendations, population drivers, concern hotspot maps, and an accessibility audit.
 
 ## Who Sentia is for
 
 <Columns cols={3}>
-  <Card title="UX researchers" icon="magnifying-glass" href="/resource-library/research-artifacts">
-    Turn existing transcripts, surveys, and recordings into study context, then run structured "what if" research against defined cohorts.
+  <Card title="Product managers" icon="briefcase" href="/simulations/overview">
+    Pressure-test pricing, packaging, roadmap, and messaging decisions before committing engineering time.
   </Card>
-  <Card title="Designers" icon="palette" href="/design-agent/overview">
-    Generate and compare design variants, surface confusion and accessibility issues, and bring better questions into critique.
+  <Card title="Designers & researchers" icon="magnifying-glass" href="/populations/interview-grounding">
+    Turn transcripts, surveys, and recordings into grounded twins, then run structured "what if" studies against them.
   </Card>
-  <Card title="Product partners" icon="briefcase" href="/simulations/overview">
-    Pressure-test roadmap, onboarding, pricing, and IA choices before committing roadmap or engineering time.
+  <Card title="Product leaders" icon="chart-line" href="/concepts/overview">
+    Track Decision Hit Rate over time and explore the Product Decision Graph in Insights (Enterprise).
   </Card>
 </Columns>
 
@@ -70,19 +75,19 @@ Results stream live, then compile into a decision report designed for critique, 
 
 <CardGroup cols={2}>
   <Card title="Core concepts" icon="book-open" href="/concepts/overview">
-    Design Agent, simulations, populations, resource library, and decision lifecycle.
+    Panels, simulations, reports, calibration, credits, and the agent-native command layer.
   </Card>
-  <Card title="Connect your tools" icon="plug" href="/integrations/overview">
-    Figma-first setup, plus enterprise integrations for teams that need broader release-loop context.
+  <Card title="Plans & limits" icon="gauge" href="/reference/limits-and-quotas">
+    What Free, Pro, Studio, and Enterprise include — credits, panel sizes, concurrency, and capability fences.
   </Card>
   <Card title="API reference" icon="terminal" href="/api-reference/introduction">
-    REST API for programmatic access. WorkOS JWT auth, workspace-scoped, rate-limited.
+    Public REST API (Pro and above), workspace-scoped and rate-limited. API keys or OAuth for CLI/MCP.
   </Card>
-  <Card title="Security & compliance" icon="shield-halved" href="/security/overview">
-    SOC 2 Type I posture, SSO/SCIM, per-tenant KMS, GDPR data residency.
+  <Card title="Security" icon="shield-halved" href="/security/overview">
+    Passwordless authentication through our identity provider, workspace-scoped data isolation, encrypted integration credentials, and a hash-chained audit log.
   </Card>
 </CardGroup>
 
 <Note>
-  **Need help?** Email [hello@sentialabs.io](mailto:hello@sentialabs.io) or check the [service status](/reference/status). Your customer success manager is on the Slack Connect channel set up at kickoff.
+  **Need help?** Free, Pro, and Studio are self-serve: start with these docs, then email [hello@sentialabs.io](mailto:hello@sentialabs.io). Enterprise workspaces also get a dedicated CSM and a Slack Connect channel. Check [service status](/reference/status) if something looks down.
 </Note>

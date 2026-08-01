@@ -1,110 +1,96 @@
 ---
 title: "Documentation integrations"
-description: "Notion and Confluence — PRDs and design docs auto-attach to simulations when referenced from Linear/Jira."
+description: "Notion, Confluence, Miro, and Productboard — PRDs, boards, and roadmaps as simulation context and grounding."
 ---
 
-Notion and Confluence integrations let Sentia pull PRDs, design docs, and project context into simulations automatically.
+Documentation integrations pull PRDs, design docs, boards, and roadmap context into Sentia. All four providers here carry both the **qualitative** and **workflow** capabilities: their content can ground agents like other qualitative sources, and their links auto-attach to simulations as context.
+
+All four connect via **OAuth** — click Connect, authorize in the provider's consent screen, done.
 
 ## Notion
 
 <Steps>
-  <Step title="OAuth via Nango">
+  <Step title="Connect via OAuth">
     Integrations → Notion → **Connect**. Authorize Sentia for read access.
   </Step>
-  <Step title="Pick accessible spaces">
-    During OAuth, Notion lets you grant access to specific pages or entire workspaces. Most teams grant access to their Product and Design workspaces.
+  <Step title="Pick accessible pages">
+    During OAuth, Notion lets you grant access to specific pages or entire workspaces. Most teams grant their Product and Design spaces.
   </Step>
-  <Step title="Initial sync">
-    Sentia indexes all accessible pages and databases. Typical duration: 5–20 minutes depending on workspace size.
-  </Step>
-  <Step title="Configure ongoing sync">
-    30-minute polling for changes; on-demand fetch when a page is referenced from a Linear/Jira issue.
+  <Step title="Content flows in">
+    Sentia indexes accessible pages and databases — page content, database items, and metadata.
   </Step>
 </Steps>
-
-**What's synced:**
-
-- Page content (text, headings, lists, code blocks)
-- Database items (PRD trackers, decision logs, etc.)
-- Page metadata (last-edited, author, tags)
-
-Block-level attachments (images, embeds, videos) are referenced but not deeply ingested. Sentia primarily uses Notion content as *context* attached to simulations, not as agent grounding.
 
 ## Confluence
 
-Same role as Notion, on Atlassian.
+Same role as Notion, on Atlassian Cloud.
 
 <Steps>
-  <Step title="OAuth via Nango">
-    Integrations → Confluence → **Connect**.
+  <Step title="Connect via OAuth">
+    Integrations → Confluence → **Connect** and authorize.
   </Step>
   <Step title="Choose spaces">
-    Pick which Confluence spaces to index. Common pattern: Product space + Design space + Engineering space.
-  </Step>
-  <Step title="Initial sync">
-    ~5–20 minutes.
-  </Step>
-  <Step title="Configure ongoing sync">
-    30-minute cadence.
+    Common pattern: Product + Design + Engineering spaces.
   </Step>
 </Steps>
 
-**Confluence Server (self-hosted):** supported with service-account auth. Provide base URL and credentials.
+Confluence connects to Atlassian Cloud only — there is no self-hosted/server path.
+
+## Miro
+
+Boards often hold the earliest, richest thinking — research synthesis walls, journey maps, workshop output.
+
+<Steps>
+  <Step title="Connect via OAuth">
+    Integrations → Miro → **Connect** and authorize.
+  </Step>
+  <Step title="Board content flows in">
+    Board text content becomes available as context and qualitative grounding.
+  </Step>
+</Steps>
+
+## Productboard
+
+PRD and roadmap context, plus the customer insights attached to features.
+
+<Steps>
+  <Step title="Connect via OAuth">
+    Integrations → Productboard → **Connect** and authorize.
+  </Step>
+  <Step title="Features and insights flow in">
+    Feature descriptions and attached insights become available as context and grounding.
+  </Step>
+</Steps>
 
 ## How documentation context gets attached
 
-When you launch a simulation — manually or via auto-trigger — Sentia:
+When you launch a simulation, Sentia:
 
-1. Detects Notion/Confluence URLs in the Linear/Jira issue description, comments, or Slack thread
+1. Detects documentation URLs in the linked issue, thread, or scenario inputs
 2. Fetches the linked pages
-3. Includes them as **context** alongside captures
-4. Agents see the PRD content as supporting material during reasoning
+3. Includes them as context alongside captures — agents see the PRD content as supporting material
 
-You can also paste Notion/Confluence URLs directly into the wizard's Scenario step.
+You can also paste documentation URLs directly into the wizard's Scenario step.
 
-## What documentation does NOT do
+Because these providers also carry the **qualitative** capability, customer language captured in them (interview notes in Notion, insights in Productboard) can ground agents the same way dedicated qualitative sources do.
 
-Notion and Confluence content **does not become agent memory** like qualitative verbatims do. The distinction:
+## Data freshness
 
-- **Agent memory** (Dovetail/Intercom/Zendesk verbatims) — *what your users say*. Drives reasoning.
-- **Simulation context** (Notion/Confluence pages) — *what the team is proposing*. Frames the scenario.
-
-This separation is intentional. PRDs reflect team thinking; verbatims reflect user reality. Conflating them would bias agent reasoning toward the team's framing.
+Qualitative content from these sources refreshes roughly **daily**. Workflow-driven context (a page referenced from an issue) is fetched on demand via webhooks — no polling delay.
 
 ## Privacy & access
 
-Sentia respects source-side permissions:
-
-- **Notion:** only pages the granted-access workspace can see are indexed
-- **Confluence:** only spaces the service account can read
-
-When a user permission changes in Notion/Confluence, Sentia's next sync respects the change. Cached content is invalidated when source access is revoked.
-
-## Sync health
-
-Each integration shows:
-
-- Pages indexed
-- Last sync timestamp
-- Any access errors (page deleted, permission revoked)
-- Activity log
+Sentia only indexes what the authorized connection can see. When access to a page or space is revoked at the source, Sentia drops the cached content on the next sync.
 
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="PRDs aren't attaching to triggered simulations">
-    Check that:
-    - The Notion/Confluence URL is in the Linear/Jira issue description or comments (not an attachment outside the issue body)
-    - The URL is to a page Sentia can access (test by opening it in an incognito window using the Sentia service account)
-    - The integration is in Connected (green) state
-  </Accordion>
-
-  <Accordion title="Confluence sync slow on first run">
-    Large Confluence instances (10,000+ pages) take ~30–60 minutes for first index. Subsequent syncs are incremental and fast.
+  <Accordion title="PRDs aren't attaching to simulations">
+    Check that the URL is in the issue description or comments (not an external attachment), and that the page is within the scope you granted during OAuth.
   </Accordion>
 
   <Accordion title="Notion 'page restricted' errors">
-    A page was indexed previously but access was revoked. Re-grant access in Notion, or remove the page from your accessible scope. Sentia drops the cached content on next sync.
+    A previously indexed page lost access. Re-grant access in Notion, or remove it from scope — Sentia drops the cached content on next sync.
   </Accordion>
 </AccordionGroup>
 
@@ -112,9 +98,9 @@ Each integration shows:
 
 <CardGroup cols={2}>
   <Card title="Workflow integrations" icon="bolt" href="/integrations/workflow">
-    Linear and Jira — where Notion/Confluence URLs typically live.
+    Linear and Jira — where documentation URLs typically live.
   </Card>
-  <Card title="Auto-triggers" icon="bolt" href="/simulations/triggers">
-    How auto-attached context flows into triggered simulations.
+  <Card title="Qualitative integrations" icon="microphone" href="/integrations/qualitative">
+    Dedicated verbatim sources.
   </Card>
 </CardGroup>

@@ -1,89 +1,82 @@
 ---
-title: "Sign in with SSO"
-description: "How SSO is configured for your workspace and what to do if sign-in fails."
+title: "Sign in"
+description: "How authentication works: self-serve sign-up, Enterprise SSO, and API/CLI credentials."
 ---
 
-Sentia uses **WorkOS AuthKit** for enterprise SSO. Every workspace is corporate-IdP-only — there are no password flows.
+Sentia uses a hosted identity provider for all authentication. There are no password flows to manage — the login page has a single button that hands you to the hosted sign-in flow, whether you're signing up self-serve or signing in through your company's identity provider.
 
-## What your CSM configures at kickoff
+## Two ways in
 
-Your Customer Success Manager provisions SSO with your IT/SecOps team before your workspace goes live. They'll work with you to:
+| Path | Who it's for |
+| --- | --- |
+| **Start for free** | Anyone. Self-serve sign-up lands you on the Free plan with your own workspace. Sign-ups are abuse-gated (disposable emails are blocked, per-IP limits apply, one workspace per user). |
+| **Enterprise SSO** | Workspaces on the Enterprise plan. SSO and SCIM are Enterprise capabilities — your IT team connects your IdP (SAML or OIDC) through WorkOS, and teammates sign in with their corporate identity. |
 
-1. **Choose your IdP** — SAML or OIDC. Tested with Okta, Microsoft Entra ID, Google Workspace, OneLogin, JumpCloud, Auth0, PingFederate, and any standards-compliant SAML 2.0 / OIDC provider.
-2. **Set up the connection** — WorkOS provides metadata URLs and ACS endpoints for your IT team to add as a SAML/OIDC app in your IdP.
-3. **Assign your initial admins** — typically 2–3 users with the `OWNER` role.
-4. **Test sign-in** — your CSM validates a sign-in from a test user before handing off.
+<Note>
+  On Free, Pro, and Studio there is no IdP setup to do — click **Sign in** or **Start for free** and the hosted sign-in flow handles the rest. To add SSO/SCIM, upgrade to Enterprise and see [SSO & SCIM](/admin/sso-scim).
+</Note>
 
 ## Signing in
 
 <Steps>
-  <Step title="Visit the app">
-    Open [app.sentialabs.ai](https://app.sentialabs.ai). You'll see the "Sign in" page.
+  <Step title="Open the app">
+    Visit [app.sentialabs.ai](https://app.sentialabs.ai). The login card has one action — **Sign in** (or **Start for free** for new accounts). There is no email field on the card; the hosted sign-in flow collects your identity.
   </Step>
-  <Step title="Enter your work email">
-    Sentia looks up your domain → resolves to your IdP connection → redirects you to your IdP for authentication.
+  <Step title="Authenticate">
+    New users create an account; Enterprise users are redirected to their IdP (with MFA if enforced).
   </Step>
-  <Step title="Complete IdP auth">
-    Your IdP shows its normal sign-in screen (with MFA if enforced). On success, you're redirected back to Sentia.
-  </Step>
-  <Step title="Land in the app">
-    Where you land depends on your role and whether onboarding is complete:
+  <Step title="Land in the right place">
+    Where you land depends on your state:
 
-    - **Owner / Admin, first sign-in** → `/onboarding` (the 5-step setup guide).
-    - **Operator / Viewer / Billing / Guest** → `/welcome` (workspace readiness summary, then **Enter Sentia**).
-    - **Returning users with completed onboarding** → `/overview`.
+    - An explicit destination link (for example an invitation) wins.
+    - No workspace memberships → `/auth/create-workspace`.
+    - Memberships but no active workspace → `/auth/workspace-select`.
+    - New non-admin user → `/welcome`.
+    - Owner or Admin with incomplete onboarding → `/onboarding` (the 3-step wizard).
+    - Otherwise → `/overview`.
   </Step>
 </Steps>
 
-<Tip>
-  **Sessions** are managed via httpOnly JWT cookies, server-side only. Sessions last 12 hours of inactivity; active use extends them automatically. Forced sign-out happens immediately if your IdP deprovisions you (via SCIM).
-</Tip>
-
-## Cookies & domains
-
-In production, auth cookies use `COOKIE_DOMAIN=.sentialabs.ai` so the app at `app.sentialabs.ai` and the API at `api.sentialabs.ai` share a session.
-
-- **App:** `https://app.sentialabs.ai`
-- **API:** `https://api.sentialabs.ai`
-- **Marketing:** `https://sentialabs.ai`
+Sessions use a signed, httpOnly cookie with silent refresh — you won't see re-login prompts during active use. On Enterprise, SCIM deprovisioning from your IdP revokes access.
 
 ## Common sign-in issues
 
 <AccordionGroup>
-  <Accordion title="My email isn't recognized">
-    Sentia maps your email domain to your IdP connection. If you're using a personal email or a domain not registered for your org, sign-in fails. Use your work email; if that still fails, your IT team may not have finished SSO setup.
+  <Accordion title="I ended up on workspace-select and don't recognize the options">
+    You're a member of more than one workspace. Pick one; you can switch accounts later from the account menu.
   </Accordion>
 
-  <Accordion title="IdP redirect loop">
-    Usually a misconfigured ACS URL or signing certificate mismatch. Your CSM and WorkOS support can fix it — share the browser network trace with [hello@sentialabs.io](mailto:hello@sentialabs.io).
+  <Accordion title="My invitation link says it's invalid">
+    Invitations are accepted at `/invitations/accept` and are bound to the invited email. Sign in with the address the invite was sent to, or ask the inviter to re-send.
   </Accordion>
 
-  <Accordion title="I was just deprovisioned and need access">
-    SCIM deprovisioning is immediate. Re-enabling requires your IdP admin to re-assign you to the Sentia app. After re-assignment, sign in normally; new access is live in < 1 minute.
+  <Accordion title="Enterprise IdP redirect loop">
+    Usually a misconfigured connection on the IdP side. Your workspace admin can check the WorkOS connection; if it persists, email [hello@sentialabs.io](mailto:hello@sentialabs.io) with a browser network trace.
   </Accordion>
 
-  <Accordion title="`/api/auth/callback` returns an error">
-    Most commonly: the WorkOS redirect URI doesn't match your domain. This is a workspace-level setting maintained by your CSM, not exposed in the Settings UI (the in-app Settings tabs are **General · Team · Integrations · Design system**). Send the browser network trace to [hello@sentialabs.io](mailto:hello@sentialabs.io).
-  </Accordion>
-
-  <Accordion title="MFA prompt loop">
-    This is an IdP-side issue, not Sentia. Your IdP admin can investigate the MFA enrollment status of the affected user.
+  <Accordion title="I was deprovisioned and need access back">
+    On Enterprise with SCIM, your IdP admin must re-assign you to the Sentia app. After re-assignment, sign in normally.
   </Accordion>
 </AccordionGroup>
 
-## What SSO does NOT cover
+## What browser sign-in does NOT cover
 
-- **API access:** REST API uses JWTs issued by WorkOS but accessed via API keys created in the dashboard. See [API authentication](/api-reference/authentication).
-- **MCP server access:** If you've enabled the Sentia MCP server, it uses workspace-scoped service tokens, not user SSO.
-- **Webhook signatures:** Webhooks are HMAC-signed per integration; SSO is unrelated.
+Browser SSO is for the web app only. Programmatic access has its own credentials:
+
+| Surface | Credential |
+| --- | --- |
+| **REST API** (Pro+) | API keys (`sk_live_…` / `sk_test_…`) created in **Settings → Developer**, sent as `X-API-Key`. |
+| **CLI and MCP server** | OAuth via `sentia login` — a browser flow that stores credentials in `~/.config/sentia/credentials.json`. For CI and headless environments, set `SENTIA_API_KEY` instead. |
+
+CLI/MCP OAuth identities act with a fixed Operator role and are subject to scopes and daily agent-native caps. Manage granted OAuth clients from **Settings → Developer**. See [Agent-native access](/concepts/agent-native) and [API authentication](/api-reference/authentication).
 
 ## Next
 
 <CardGroup cols={2}>
-  <Card title="Set up SCIM" icon="users-gear" href="/admin/sso-scim">
-    Auto-provision and deprovision from your IdP. Recommended.
-  </Card>
   <Card title="Invite your team" icon="user-plus" href="/onboarding/invite-team">
-    Manually invite users now; switch to SCIM when ready.
+    Roles, seat limits, and the invite dialog.
+  </Card>
+  <Card title="SSO & SCIM (Enterprise)" icon="users-gear" href="/admin/sso-scim">
+    Connect your IdP and automate provisioning.
   </Card>
 </CardGroup>

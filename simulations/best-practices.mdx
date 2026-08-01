@@ -3,9 +3,11 @@ title: "Best practices"
 description: "Patterns that produce useful, decision-grade simulation reports."
 ---
 
-## Start with the research question
+## Bind a business metric
 
-A good simulation starts with a clear question:
+The highest-leverage practice: give the run a decision key, a success metric, and a threshold. A bound run is a **forecast** — once the change ships, the SDK measures the real outcome and scores the prediction, feeding your [Decision Hit Rate](/calibration/overview). Unbound runs produce opinions; bound runs produce a track record.
+
+## Start with the research question
 
 - "Which variant makes the next step clearer for first-time admins?"
 - "Where does this pricing page create trust concerns?"
@@ -13,55 +15,44 @@ A good simulation starts with a clear question:
 
 Avoid prompts that ask Sentia to generally "review" or "improve" a design. General prompts produce general feedback.
 
-## Match cohort to question
+## Match panel to question
 
-The cohort should represent the people who would actually react to the design. If the study is about enterprise admin onboarding, do not use a broad customer cohort.
+The panel should represent the people who would actually react. If the study is about enterprise admin onboarding, do not use a broad customer panel.
 
-Strong cohort signals:
+Strong panel signals: a specific brief, research artifacts that match the audience, mostly `evidenced` attributes in the grounding view, and sample people who sound like people your team recognizes. Grounding pays off measurably — interview-grounded panels reach ~85% normalized accuracy versus ~70% for demographic-only panels. Check that validation passed its targets (pass rate ≥ 0.80, fidelity ≥ 0.70) before high-stakes runs. See [Validation](/populations/validation).
 
-- Specific audience brief.
-- Relevant behavior patterns and psychological drivers.
-- Research artifacts that match the audience.
-- Sample personas that sound like people your team recognizes.
+## Use the highest-fidelity input you have
 
-## Use visuals for design decisions
-
-Use Figma or Design Agent surfaces whenever the question is about a real interface. Plain text is fine for early concepts, but visual studies reveal layout, hierarchy, trust, and accessibility issues that text cannot.
+Input quality follows a hierarchy: **captured localhost UI** > **Figma frames or a captured live URL** > **plain text** — captured UI runs are roughly 15-20% more accurate than text-only. Use Figma frames or a live URL walkthrough whenever the question is about a real interface; text is fine for early concepts. See [Inputs](/simulations/inputs).
 
 ## Read beyond the headline
 
-Use this order:
-
-1. Verify setup and visuals.
-2. Read findings.
-3. Inspect concern hotspots.
-4. Check population lens.
-5. Pull representative voices.
-6. Then decide what to do with the headline.
+1. Verify setup and inputs in **Methods & provenance**.
+2. Read **Analysis** — findings and evidence.
+3. Check **Audience** for segment differences.
+4. Open agent reasoning drawers for the surprising claims.
+5. Then decide what to do with the headline.
 
 ## Compare carefully
 
-When comparing variants:
-
-- Keep the same cohort.
-- Keep the same prompt.
-- Label frames and surfaces clearly.
-- Compare 2-3 completed runs rather than many tiny variants.
-- Save only the comparison reports that matter.
+- Keep the same panel and the same prompt across variants.
+- Iterate on one run so the **Change from previous** chapter shows exactly what moved; use the Race view for a head-to-head of two runs.
+- Compare 2-3 variants rather than many tiny ones.
+- Save only the reports that matter.
 
 ## Common anti-patterns
 
 <AccordionGroup>
-  <Accordion title="Using a broad cohort for a narrow design question">
-    Broad cohorts blur the result. Build or duplicate a more specific population.
+  <Accordion title="Using a broad panel for a narrow question">
+    Broad panels blur the result. Build or duplicate a more specific panel.
   </Accordion>
 
   <Accordion title="Treating recommendations as design instructions">
     Recommendations are critique inputs. Your team still owns product and design judgment.
   </Accordion>
 
-  <Accordion title="Skipping visual verification">
-    Always confirm the report evaluated the intended frames or surfaces before sharing it.
+  <Accordion title="Skipping input verification">
+    Always confirm the report evaluated the intended frames or URL before sharing it.
   </Accordion>
 
   <Accordion title="Rerunning because the answer was unexpected">
@@ -77,9 +68,9 @@ When comparing variants:
 
 | Signal | Action |
 | --- | --- |
-| Wrong frame or stale surface | Fix input and rerun. |
+| Wrong frame or stale input | Fix input and rerun. |
 | Prompt was vague | Rewrite the question and rerun. |
-| Voices sound generic | Improve the population or attach better research. |
+| Voices sound generic | Improve the panel or attach better research. |
 | Split result maps to useful segments | Do not just rerun; plan the segmented implication. |
 | High-stakes decision after a Fast run | Rerun in Deep with the corrected setup. |
 
@@ -87,7 +78,7 @@ When comparing variants:
 
 <CardGroup cols={2}>
   <Card title="Inputs" icon="image" href="/simulations/inputs">
-    Prepare Figma, Design Agent, and text context.
+    Prepare text, Figma, and Live URL context.
   </Card>
   <Card title="Reports" icon="file-lines" href="/resource-library/reports">
     Save the evidence that matters.

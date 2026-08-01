@@ -1,87 +1,92 @@
 ---
 title: "Inputs & context"
-description: "What agents see: Figma frames, Design Agent surfaces, text prompts, and enterprise capture paths."
+description: "What agents see: plain text, Figma imports, and Live URL browser walkthroughs."
 ---
 
-Agents react to the context you give them. For UX research and design work, visual fidelity matters: a concrete Figma frame or Design Agent surface usually produces more useful feedback than a short text description.
+Agents react to the context you give them. Input fidelity matters: agents reacting to a real interface produce measurably better feedback than agents reacting to a description.
 
-## Current input options
+## Input quality hierarchy
 
-| Input | Best for | Notes |
+| Fidelity | Input | Why |
 | --- | --- | --- |
-| **Design Agent surface** | Comparing generated or edited variants | Launch from Design Agent; selected surfaces are attached automatically. |
-| **Figma frame or file** | Design-phase research | Primary visual path. Requires Figma connected in Settings. |
-| **Plain text** | Early concepts, hypotheses, and non-visual scenarios | Works well when the question is conceptual and visuals would be premature. |
-| **Competitive alternatives** | Market or positioning comparisons | Add competitor names and descriptions in Competitive studies. |
-| **Coded prototype / GitHub** | Prototype and repo-backed workflows | Available only when enabled for your workspace. |
+| Highest | **Captured localhost UI** | Agents see your actual working product. |
+| High | **Figma import / captured URL** | Real visuals or a real live page. |
+| Moderate | **Plain text** | Only as good as the description. |
 
-## Figma input
+Captured UI runs are roughly **15-20% more accurate** than text-only runs. Capture source types: `text`, `figma`, `localhost`, `website`, `combined`.
 
-Figma is the default first-week visual input.
+## Plain text
 
-<Steps>
-  <Step title="Connect Figma">
-    Save the workspace Figma token in **Settings -> Integrations**. See [Design Agent sources](/design-agent/sources).
-  </Step>
-  <Step title="Paste the URL">
-    In the Decision step, choose Figma and paste a file, page, section, or frame URL.
-  </Step>
-  <Step title="Wait for capture">
-    Sentia fetches frames, screenshots, text content, component names, hotspots, and design-token hints where available.
-  </Step>
-  <Step title="Select frames">
-    For A/B work, add links for each variant and make sure each selected frame has a persisted screenshot before launch.
-  </Step>
-</Steps>
-
-### A/B variants
-
-For A/B studies, label variants clearly in Figma before capture. The wizard can support multiple variants, but most first studies should compare two or three options so the report stays readable.
-
-## Design Agent surfaces
-
-When you send designs from Design Agent:
-
-- Select 1-5 surfaces.
-- Write one evaluation prompt.
-- Each surface becomes an independent simulation run.
-- Results stream back into the Design Agent session.
-
-This is the best path when the work started as "generate a stronger variant" or "compare these design directions." See [Send designs to simulation](/design-agent/simulation-handoff).
-
-## Plain-text context
-
-Text is useful when the team is still shaping the idea.
-
-Good text input:
+Text is right when the team is still shaping the idea. Include the audience, task, change, and known risks:
 
 > "We are replacing a generic Figma connection screen with a security-forward variant. The user is a first-time enterprise admin. They need to understand why file access is required, what Sentia reads, and what happens after connecting."
 
-Weak text input:
+Weak: "Make onboarding better." Specificity in, specificity out.
 
-> "Make onboarding better."
+## Figma
 
-Specificity matters. Include the audience, task, change, and known risks.
+### Connect Figma
+
+Two auth options, configured in **Settings → Integrations**:
+
+- **OAuth** — the recommended workspace connection.
+- **Personal access token** — paste a PAT instead. As the product hints: "Figma → Profile → Settings → Security → Generate new token. Scopes: `current_user:read`, `file_content:read`, `file_comments:write`."
+
+### Import paths
+
+<Steps>
+  <Step title="Paste a URL in the wizard">
+    Choose Figma in the Decision step and paste a file, page, section, or frame URL. Sentia captures frames, screenshots, and text content. Wait for capture to finish, and make sure each selected frame has a screenshot before launch.
+  </Step>
+  <Step title="Or push from the Figma plugin">
+    In Figma, select frames, components, or sections and run the Sentia plugin. It exports bounded screen images plus metadata, and you claim the import in Sentia at `/figma/import/[id]`. The plugin never modifies your Figma document.
+  </Step>
+</Steps>
+
+For A/B studies, label variants clearly in Figma before capture and compare at most 3 prototype variants so the report stays readable.
+
+## Live URL
+
+Live URL studies point agents at a real page. Each agent drives a real Chromium browser session: it clicks, fills forms, and navigates, and its walkthrough is scored against your success criteria.
+
+| Property | Value |
+| --- | --- |
+| Actions per session | Up to 15 |
+| Session time cap | 120 seconds |
+| Success criteria | 1-8 structured items |
+| Concurrency | Up to 50 parallel browser sessions |
+| Credits | ×4 the standard per-agent rate |
+
+### Logged-in flows
+
+To test experiences behind a login, attach a **browser auth artifact** — a captured authenticated session that walkthrough browsers reuse. Without it, agents see the logged-out experience.
+
+### URL safety
+
+Walkthrough targets pass a default-deny SSRF guard: private and internal addresses are blocked, and requests only go to domains on your workspace's allowlist. If a legitimate target is blocked, an admin can extend the allowlist.
+
+<Note>
+Live URL and A/B variants are mutually exclusive — one walkthrough evaluates one live experience.
+</Note>
 
 ## Competitive context
 
-Competitive studies compare your concept against named alternatives. Add concise competitor descriptions and keep the evaluation criterion explicit. For example: "Which option feels most trustworthy for an enterprise design leader approving Figma access?"
+Competitive studies (Pro and above) compare your concept against named alternatives. Each competitor is structured as a description **or** a URL. Keep the evaluation criterion explicit: "Which option feels most trustworthy for an enterprise design leader approving Figma access?"
 
 ## Input hygiene
 
-- Use real frames for decisions that will affect the product experience.
-- Name Figma frames and Design Agent surfaces clearly.
-- Remove stale or throwaway frames from the source when they should not be evaluated.
+- Use a real interface (captured UI, Figma, or Live URL) for decisions that will affect the product experience.
+- Name Figma frames clearly — names become labels in reports.
 - Keep the prompt focused on one user task.
-- Attach research context through the population or Resource Library rather than overloading the scenario field.
+- Attach research context through the panel or Resource Library rather than overloading the scenario field.
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="The wizard" icon="wand-magic-sparkles" href="/simulations/wizard">
-    Combine input, population, and configuration.
+    Combine input, panel, and configuration.
   </Card>
-  <Card title="Design Agent handoff" icon="pen-ruler" href="/design-agent/simulation-handoff">
-    Send selected surfaces directly to simulation.
+  <Card title="Best practices" icon="trophy" href="/simulations/best-practices">
+    Input quality and other accuracy levers.
   </Card>
 </CardGroup>

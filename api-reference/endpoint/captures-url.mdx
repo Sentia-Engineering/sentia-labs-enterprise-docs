@@ -1,23 +1,28 @@
 ---
 title: "Capture URL"
-api: "POST /api/captures/url"
-description: "Capture a URL via headless browser. Returns a capture ID you reference in scenario creation."
+api: "POST /api/v1/captures/url"
+description: "Capture a Live URL — screenshot plus extracted content — for use as simulation input."
 ---
 
-Renders a URL with a managed headless browser and stores the screenshot + cleaned content as a capture. Use the returned capture ID in simulation scenarios.
+Captures a URL and stores the screenshot and extracted markdown as a capture you can reference in scenarios. Capture is backed by the capture service and runs synchronously.
+
+**Auth:** an API key with `captures:write` (or an Operator session).
+
+<Note>
+Each capture charges **5 `capture` credits**, debited before the scrape runs — a workspace without enough credits gets `402 INSUFFICIENT_CREDITS`.
+</Note>
 
 ## Request
 
 ```bash
-curl -X POST https://api.sentialabs.ai/api/captures/url \
-  -H "Authorization: Bearer $SENTIA_TOKEN" \
-  -H "x-workspace-id: $WORKSPACE_ID" \
+curl -X POST https://api.sentialabs.ai/api/v1/captures/url \
+  -H "X-API-Key: $SENTIA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://staging.example.com/onboarding",
+    "source": "website",
     "waitForSelector": "[data-testid=onboarding-loaded]",
-    "viewport": { "width": 1440, "height": 900 },
-    "label": "Onboarding — 7-day trial variant"
+    "viewport": { "width": 1440, "height": 900 }
   }'
 ```
 
@@ -25,79 +30,58 @@ curl -X POST https://api.sentialabs.ai/api/captures/url \
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `url` | string (URI) | ✅ | HTTPS only; SSRF-filtered |
+| `url` | string | Yes | The page to capture; SSRF-filtered |
+| `source` | enum | Optional | `website` (default) \| `figma` \| `localhost` |
+| `metadataOnly` | bool | Optional | Skip the screenshot; extract metadata only |
 | `waitForSelector` | string | Optional | CSS selector to wait for before capturing |
-| `waitForTimeoutMs` | int | Optional | Default 5,000ms |
-| `viewport` | object | Optional | Default 1440×900 |
-| `label` | string | Optional | Display name in the dashboard |
-| `cookies` | array | Optional | For authenticated pages — see below |
+| `viewport` | object | Optional | `{ width, height }` |
 
-## Authenticated pages
-
-For pages behind login, pass session cookies:
-
-```json
-"cookies": [
-  { "name": "session", "value": "encrypted-value", "domain": ".example.com" }
-]
-```
-
-Cookies are encrypted in transit (TLS) and stored encrypted at rest with the workspace's per-tenant KMS key. They're used only for the capture and not retained for future captures.
+`source: "localhost"` requires the local capture runtime (the `sentia` CLI) — calling it directly returns `501 LOCALHOST_CAPTURE_RUNTIME_REQUIRED`.
 
 ## Response — 200 OK
 
 ```json
 {
-  "id": "cap_8f9a2b...",
+  "id": "...",
+  "source": "website",
   "url": "https://staging.example.com/onboarding",
-  "label": "Onboarding — 7-day trial variant",
-  "capturedAt": "2026-05-25T14:32:17Z",
-  "viewport": { "width": 1440, "height": 900 },
-  "screenshot": {
-    "url": "https://s3.us-east-1.amazonaws.com/...",
-    "expiresAt": "2026-05-25T15:32:17Z"
-  },
-  "content": {
-    "title": "Welcome — Get started in minutes",
-    "metaDescription": "Try the new shorter free trial",
-    "textLength": 4892,
-    "url": "https://s3.us-east-1.amazonaws.com/..."
-  },
-  "metadata": {
-    "loadTimeMs": 1240,
-    "finalUrl": "https://staging.example.com/onboarding"
-  }
+  "status": "ready",
+  "pageTitle": "Welcome — Get started in minutes",
+  "screenshotUrl": "https://...",
+  "s3Key": "captures/...",
+  "extractedMarkdown": "# Welcome...",
+  "capturedAt": "2026-07-31T14:32:17Z",
+  "durationMs": 3240
 }
 ```
 
-Screenshot and content S3 URLs are signed and expire after 1 hour. Re-fetch the capture to get fresh URLs.
+## Related routes
+
+`GET /api/v1/captures/:id` fetches a capture; `GET /api/v1/captures/figma/recent` lists recent Figma captures.
 
 ## SSRF protection
 
-The API rejects URLs that resolve to:
-
-- Private IP ranges (10.x.x.x, 192.168.x.x, 172.16.x.x–172.31.x.x, fd00::/8, fe80::/10)
-- Cloud metadata endpoints (169.254.169.254, etc.)
-- IPv4-mapped IPv6 addresses for private ranges
-- Localhost (127.x.x.x, ::1)
-
-Returns `400 invalid_url` with the reason.
+URLs resolving to private ranges, localhost, or cloud metadata endpoints are rejected with `400 CAPTURE_URL_REJECTED` and the reason.
 
 ## Errors
 
 | Status | Code | Cause |
 | --- | --- | --- |
-| 400 | `invalid_url` | URL is private, malformed, or SSRF-filtered |
-| 408 | `capture_timeout` | Page didn't load within the timeout |
-| 502 | `provider_unavailable` | Headless browser pool unavailable; retry |
+| 400 | `CAPTURE_URL_REJECTED` | URL failed the SSRF guard |
+| 402 | `INSUFFICIENT_CREDITS` | Not enough credits (5 required) |
+| 501 | `LOCALHOST_CAPTURE_RUNTIME_REQUIRED` | `localhost` source needs the CLI runtime |
+| 502 | `FIRECRAWL_*` | Upstream capture provider error; retry |
+| 503 | `FIRECRAWL_NOT_CONFIGURED` | Capture backend unavailable |
+| 503 | `CAPTURE_STATE_UNCERTAIN` | Outcome unknown; safe to retry |
+| 500 | `URL_CAPTURE_FAILED` | Capture failed |
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Inputs (dashboard)" icon="image" href="/simulations/inputs">
-    Dashboard context sources and when to use them.
+    Context sources and when to use them.
   </Card>
-  <Card title="Support" icon="life-ring" href="/reference/support">
-    Ask support if prototype capture should be enabled for your workspace.
+  <Card title="Create simulation" icon="flask" href="/api-reference/endpoint/simulations-create">
+    Use the capture in a scenario.
   </Card>
 </CardGroup>

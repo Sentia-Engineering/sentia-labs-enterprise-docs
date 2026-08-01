@@ -1,107 +1,82 @@
 ---
-title: "Build a population"
-description: "Step-by-step: audience brief, cohort size, traits, demographics, research artifacts, and review."
+title: "Build a panel"
+description: "The chat agent path, the two-phase recruiter studio, demographics and geographics, and how evidence limits panel size."
 ---
 
-Population creation happens in the behavioral cohort studio. For first-week onboarding, the goal is not a giant model of every user. The goal is one focused cohort that can answer a real design question.
+The goal of a first panel is not a giant model of every user. It is one focused panel that can answer a real product question.
 
-## Before you start
+## Two ways to create a panel
 
-Prepare:
-
-- The user group you want to simulate.
-- The design or product questions this cohort should answer.
-- Optional research artifacts in the [Resource Library](/resource-library/research-artifacts).
-- Optional custom traits if your workspace needs them.
-
-## Step 1 · Describe the audience
-
-Write a concise natural-language brief:
-
-```text
-First-time enterprise workspace admins who are responsible for connecting Figma,
-evaluating security implications, and proving value to a design leadership team.
-```
-
-The brief drives automatic suggestions for behavior patterns, psychological drivers, research contexts, and demographic filters.
-
-## Step 2 · Choose cohort size
-
-The UI supports **10-100 agents**.
-
-| Size | Use when |
+| Path | When to use it |
 | --- | --- |
-| **10-20** | Smoke tests and very narrow exploratory checks. |
-| **30-50** | Recommended first-week range for design research. |
-| **75-100** | Higher-variance audiences or reports that need more stable slices. |
+| **Overview chat agent** (primary) | Describe the audience in plain language on the overview page; the agent drafts the brief and builds the panel. This is the fastest path for most panels. |
+| **Panel recruiter studio** (precision path) | Open Populations → New when you want to inspect and edit every field of the brief before building. |
 
-Use more agents when you expect meaningful subgroup differences. Use fewer when you are testing setup quality or prompt clarity.
+## The recruiter studio: two phases
 
-## Step 3 · Tune behavior and psychology
+The studio runs in two phases on one route, sharing the same server draft:
 
-The composer can infer and let you adjust:
+<Steps>
+  <Step title="Brief composer">
+    Write a natural-language brief, or start from a panel template. Templates prefill common audiences you then adjust.
+  </Step>
+  <Step title="Recruiter chat + live spec card">
+    The screen splits: a recruiter chat rail on one side, a live editable spec card on the other. The recruiter asks about genuine gaps; every answer updates the card in real time. You can edit any field directly.
+  </Step>
+</Steps>
 
-| Category | Examples |
+If you attached research, the recruiter fills the soft dimensions — **psychographics, behaviors, pain points, goals** — from your artifacts **with citations**, and only asks about what the research does not cover.
+
+## Demographics and geographics
+
+| Field group | Fields |
 | --- | --- |
-| **Behavior patterns** | First-run confusion, habitual workarounds, setup abandonment, power-use shortcuts, price checking, comparison shopping, support escalation, collaboration handoffs. |
-| **Psychological drivers** | Risk averse, novelty seeking, trust seeking, status conscious, control oriented, overwhelmed, skeptical of automation, privacy sensitive. |
-| **Research contexts** | Onboarding, pricing, feature discovery, workflow change, trust moment, retention risk, upgrade path, accessibility review. |
+| **Demographics** | Age range (`ageMin`/`ageMax`, 18-100), genders, education levels, occupations, race/ethnicity, household types, income range. |
+| **Geographics** | Country (ISO alpha-2), region, regional countries (up to 12), US states (US panels only), specific locations (up to 20). |
 
-Do not over-tag. Pick the patterns that explain the study, not every plausible user behavior.
+Sampling follows from geography and evidence: US census panels sample from US census microdata, global census panels from international demographic data, and research-grounded panels are synthesized from your evidence.
 
-## Step 4 · Set demographics
+<Note>
+**The country rule:** a panel with no attached research must name a country. Without evidence, census records are the only grounding available, and census sampling needs a geography.
+</Note>
 
-Available demographic grounding depends on geography:
+Demographics should support the research question — not substitute for behavior, task, or product context.
 
-| Geography | Available grounding |
-| --- | --- |
-| **United States** | ACS PUMS records, including age, gender, education, occupation, state, and race/ethnicity where configured. |
-| **Global / non-US** | WorldPop and World Bank context with country, age, gender, education, and occupation fields. |
+## Panel size and the evidence clamp
 
-Demographics should support the research question. They should not become a substitute for behavior, task, or product context.
+Panels hold **10-100 agents**, with presets at 20, 50, and 100.
 
-## Step 5 · Attach research artifacts
+When a panel is grounded in research, Sentia can **grant fewer agents than you requested** if the evidence cannot support more. The clamp records what you asked for, what was granted, the published sampling-quality rule that applied, and a plain-language explanation. This is deliberate: a smaller honest panel beats a larger one padded with synthetic filler.
 
-Attach transcripts, survey CSVs, persona docs, recordings, or experiment history from the Resource Library. These artifacts help agents sound and reason closer to the people your team studies.
+## Attach research
 
-Use artifacts when:
+Attach transcripts, survey CSVs, persona docs, recordings, or experiment history from the [Resource Library](/resource-library/research-artifacts). Attaching research switches the panel to mirror grounding — agents are synthesized from cited evidence instead of sampled from census records alone. See [Research grounding](/populations/interview-grounding).
 
-- The study is high-stakes.
-- The cohort should reflect a specific audience's language.
-- You have known pain points or objections from prior research.
-- You want to avoid generic synthetic-user feedback.
+## Build
 
-## Step 6 · Build and review
+Building streams through stages, each shown as `pending`, `active`, `done`, or `failed`, so you can see exactly where a build is. Every build also produces:
 
-Build the population, then open the detail page. Review:
+- A **methodology manifest** — the reproducibility receipt for how the panel was made.
+- A **grounding-quality summary** — how much of the panel is evidenced versus assumed.
+- The [validation suite](/populations/validation) results.
 
-- Sample personas.
-- Behavior traits.
-- Demographic panels.
-- Qualitative coverage.
-- Health signals.
-- Any validation results available to the workspace.
+When the panel is `READY`, open the detail page and review the sample people, Cohort Brief, and grounding before running important simulations. If it does not read like your audience, revise the brief or the attached research.
 
-If it does not read like the audience, revise the brief or attached artifacts before running important simulations.
-
-## Updating an existing population
-
-Common actions:
+## Updating an existing panel
 
 | Action | Use when |
 | --- | --- |
 | **Rename** | The use case becomes clearer after first runs. |
-| **Duplicate** | You need a related cohort with one key difference. |
-| **Archive** | The cohort should stay in history but not be reused. |
-| **Delete** | The cohort is unused and wrong. Deletion can be blocked when simulations depend on it. |
+| **Duplicate** | You need a related panel with one key difference. |
+| **Delete** | The panel is unused and wrong. Deletion can be blocked while a panel is building or when simulations depend on it. |
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Run your first simulation" icon="flask" href="/onboarding/first-simulation">
-    Use the cohort in a real study.
+    Use the panel in a real study.
   </Card>
-  <Card title="Research artifacts" icon="upload" href="/resource-library/research-artifacts">
-    Add transcripts, surveys, recordings, and persona docs.
+  <Card title="Validation" icon="check-double" href="/populations/validation">
+    How every build is checked for honesty and plausibility.
   </Card>
 </CardGroup>

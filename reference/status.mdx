@@ -1,42 +1,65 @@
 ---
 title: "Service status"
-description: "Current status of Sentia production services."
+description: "Sentia production services, reliability targets, and how incidents are communicated."
 ---
 
-<Note>
-  **All services online.** Dashboard, Design Agent, simulations, populations, integrations, and the API are operating normally.
-</Note>
+This page describes the services that make up Sentia production, the reliability targets we run against, and how the platform degrades when a dependency fails. It is a static reference — for the live state of the platform, check the in-app banner or contact [hello@sentialabs.io](mailto:hello@sentialabs.io).
 
-If you're seeing errors or unexpected behavior, please reach out to [hello@sentialabs.io](mailto:hello@sentialabs.io) and we'll investigate.
+## Services
 
-## What this page covers
+| Service | What it covers |
+| --- | --- |
+| **Web app** | app.sentialabs.ai — dashboard, overview chat, reports |
+| **API** | api.sentialabs.ai — REST API and SDK ingestion |
+| **Simulation engine** | Run orchestration and report generation |
+| **Integrations & ingestion** | Provider syncs and research artifact processing |
+| **Browser pool** | Live URL walkthrough sessions |
+| **MCP server** | Hosted MCP endpoint and agent-native access |
 
-This page reflects the customer-visible state of Sentia production services. A dedicated real-time status dashboard with incident history and subscriptions is coming soon — until then, this page is the source of truth and is updated by Sentia operations during incidents.
+## Reliability targets
 
-For workspace-specific incidents, your Slack Connect channel and CSM remain the fastest path.
+| Metric | Target |
+| --- | --- |
+| API availability | 99.95% |
+| Simulation completion rate | 99.5% |
+| Integration sync success | 99.9% |
+
+## How Sentia degrades
+
+Failures are designed to degrade loudly and partially, not silently:
+
+| Failure | Behavior |
+| --- | --- |
+| **Model provider outage** | Automatic model failover — runs continue on a healthy provider. |
+| **Infrastructure interruption** | Simulation progress is checkpointed — running simulations resume where they left off rather than restarting. |
+| **Engine overload** | Runs stop at early convergence, and report lanes are isolated so a failed lane never takes down the whole report. |
+| **Integration outage** | Panels use cached data with a visible **stale indicator** — stale data is never presented silently as fresh. |
+| **Memory index outage** | Agent retrieval falls back to profile memory bullets so runs complete with reduced grounding, flagged in the report. |
+
+Integration connections report their own health (`healthy`, `degraded`, `unhealthy`) and authorization state (`connected`, `reauthorization_required`, `disconnected`) in **Settings → Integrations** — check there first if a source looks out of date.
+
+## How incidents are communicated
+
+- **In-app banner** for workspace-affecting degradations.
+- **Email** from [hello@sentialabs.io](mailto:hello@sentialabs.io) for significant customer-affecting incidents.
+- **Enterprise:** your Slack Connect channel gets real-time updates from your CSM.
 
 ## Reporting an issue
 
-| Type | Where to send it |
-| --- | --- |
-| **Errors or unexpected behavior** | [hello@sentialabs.io](mailto:hello@sentialabs.io) |
-| **Production outage / SEV-1** | [hello@sentialabs.io](mailto:hello@sentialabs.io) with subject prefix `[SUPPORT]` + your Slack Connect channel |
-| **Security incident** | [hello@sentialabs.io](mailto:hello@sentialabs.io) with subject prefix `[SECURITY]` |
-
-When reporting an error, include:
+Email [hello@sentialabs.io](mailto:hello@sentialabs.io) — subject prefix `[SUPPORT]` for errors and outages, `[SECURITY]` for security incidents. Include:
 
 - Workspace slug
 - Time window (UTC)
 - What you were trying to do and what you saw
-- Affected simulation, population, or integration ID if applicable
+- Affected simulation, panel, or integration ID if applicable
 
 ## Related
 
 <CardGroup cols={2}>
-  <Card title="Support channels & SLAs" icon="life-ring" href="/reference/support">
-    Full list of channels, escalation paths, and severity definitions.
+  <Card title="Support" icon="life-ring" href="/reference/support">
+    Channels by plan and what to include in a ticket.
   </Card>
-  <Card title="Security & incident response" icon="shield-halved" href="/security/overview">
-    24/7 on-call, postmortems, and customer notification commitments.
+  <Card title="Security" icon="shield-halved" href="/security/overview">
+    Security posture and incident response.
   </Card>
 </CardGroup>

@@ -1,143 +1,128 @@
 ---
-title: "Run your first real simulation"
-description: "Pick a real design question, use your first cohort, and read the report honestly."
+title: "Run your first simulation"
+description: "Launch a real decision test from the overview chat, watch it run, and read the report honestly."
 ---
 
-This walkthrough assumes Figma is connected and you have one cohort. The goal is a real design research run — a question your team actually needs to answer.
-
-The simulation wizard lives at `/simulations/new` and has **3 steps**: **Decision → Population → Configure**. Open it with the `N` shortcut, the **New simulation** button on the Simulations page, or — from the onboarding wizard — the **Create simulation** action.
-
-<Note>
-  Simulations are gated by the `simulations-page` feature flag. If `S` and `N` don't navigate anywhere and the sidebar is missing the **Simulations** item, ask your CSM to enable the flag.
-</Note>
+This walkthrough assumes you have one ready panel. The goal is a real run — a decision your team actually needs to make.
 
 ## Pick a question worth simulating
 
 Good first candidates:
 
-- An **onboarding redesign** — new first-run flow, removed steps, or setup sequence.
-- A **trust moment** — permissions, security language, pricing, billing, or data access.
+- A **pricing or packaging** question — framing, tiers, or a price change.
+- An **onboarding redesign** — new first-run flow, removed steps, setup sequence.
+- A **messaging test** — positioning or value-prop variants with no team consensus.
 - A **navigation or IA change** — moving major sections, renaming, consolidation.
-- A **variant comparison** — two or three designs with no team consensus.
-- An **accessibility-sensitive flow** — places where comprehension or control matters.
 
-Poor first candidates:
+Poor first candidates: tiny copy tweaks, bug fixes, internal tooling your panel would never use, or half-built concepts that don't represent a realistic experience.
 
-- Tiny copy tweaks disconnected from a real task.
-- Bug fixes or parity work.
-- Internal tooling your cohort would not use.
-- Half-built concepts that do not represent a realistic user experience.
+## The primary path: the overview chat
 
-## Set up the simulation
+Press `N` anywhere — it focuses the chat prompt on `/overview`. Describe the decision and the agent assembles the simulation with you: it picks up your panel, asks for the input source, and shows the configuration before launch.
 
-<Steps>
-  <Step title="Step 1 — Decision">
-    Three sub-sections, in order:
+Three input sources are available on every plan:
 
-    **Scenario type** (radio group, top of step):
+| Source | What it means |
+| --- | --- |
+| **Plain-text** | Paste or write the full context. |
+| **Figma** | Import from a Figma file. |
+| **Live URL** | Agents click, fill, and navigate a real page. |
 
-    - **A/B Test** — compare options with confidence scores.
-    - **Open-ended** — freeform feedback and concerns.
-    - **Competitive** — compare against an alternative or incumbent.
+For **Live URL** runs you can set success criteria and a max-action budget (default 10 actions per agent, cap 15). Local URLs are auto-tunneled, and saved browser auth artifacts let agents run behind a login.
 
-    **Add context** (source picker — press `1` or `2` to select):
+## The manual wizard
 
-    - **Plain-text** (`1`) — paste the full context inline.
-    - **Figma** (`2`) — paste a Figma file URL. If Figma is not connected, an inline alert links to **Settings → Integrations**.
-    - **Coded Prototype** and **GitHub** are visible but disabled in the current rollout.
+When enabled for your workspace, a 3-step wizard offers the same configuration in form layout: **Decision → Population → Configure**. `⌘↵` advances, `⌘⌫` goes back, `⌘⇧L` launches from step 3. If the wizard isn't available, the overview chat is the path.
 
-    For A/B scenarios, each variant gets its own context block (text or Figma URL).
+**Scenario types:**
 
-    **What decision are you testing?** — the decision description textarea. Be concrete:
+- **A/B Test** — compare options with confidence scores. Up to 10 variants; 2–3 reads best.
+- **Open-ended** — freeform feedback and concerns.
+- **Competitive** — compare against an alternative or incumbent. *Pro and above.*
 
-    - *"Which onboarding variant better helps first-time admins understand why Figma access is needed?"*
-  </Step>
+**Modes:**
 
-  <Step title="Step 2 — Population">
-    Pick the population you built in [Build your first population](/onboarding/first-population). Confirm the audience matches the design question.
-  </Step>
+- **Fast** — Claude Haiku. Lower cost, faster results. Good for iteration.
+- **Deep** — higher accuracy, richer rationale. For final decisions. *Pro and above.*
 
-  <Step title="Step 3 — Configure">
-    A three-column panel shows **Agents · Estimated cost · Estimated time** that updates as you change agent count.
+**Agent context (optional):** frame the moment agents are in — device (desktop, mobile, tablet, kiosk, TV), time of day (morning through late night), mood (focused, rushed, relaxed, distracted, frustrated, curious), and a free-text situation up to 280 characters.
 
-    - **Agents** — minimum 10, maximum is the lower of 10,000 and your population's size.
-    - **Estimated cost** — `$0.005/agent` in Fast mode (Haiku), `$0.012/agent` in Deep mode (Sonnet).
-    - **Estimated time** — `max(2 min, agentCount / 60)`.
+## Credits and caps
 
-    Below that, the **Simulation Preview** shows top demographics, adopter mix, and 3 example personas drawn from the selected population.
+Before launch you'll see **Estimated credits**:
 
-    Press **Launch Simulation** (or `⌘⇧L`) to start. The launch overlay animates while the run is being created.
-  </Step>
-</Steps>
+| Factor | Cost |
+| --- | --- |
+| Fast mode | 5 credits per agent |
+| Deep mode | 25 credits per agent |
+| Research-grounded panel | ×1.5 |
+| Social dynamics on | ×1.5 |
+| Live URL (browser) run | ×4 |
 
-Use `⌘↵` to advance a step and `⌘⌫` to go back.
+Credits are charged when the run launches; if your wallet is short, the launch is blocked. Minimum 10 agents per run; the per-run cap follows your plan (**50** Free / **200** Pro / **500** Studio / **1,000** Enterprise). Browser runs are separately capped at **2 / 5 / 10 / 20** agents. Time estimate is roughly one minute per 60 agents, minimum 2 minutes.
 
 ## Watch it run
 
-The run page streams live results. Useful things to do:
+The run streams live in the overview canvas:
 
-- **Read live verbatims** to confirm agents understand the task.
-- **Watch preference split** for A/B and competitive runs.
-- **Watch concerns per agent** to see whether the design is creating friction.
-- **Stop only if setup is wrong.** If the result is merely surprising, let it finish.
+- **Live agent reasoning** — each agent's thinking streams as it evaluates, wave by wave.
+- **Preference split** — watch which option is gaining support in A/B and competitive runs.
+- **Concerns** — a rising concern rate means the input needs closer reading.
 
-## Read results honestly
+Stop only if the setup is wrong. If the result is merely surprising, let it finish.
 
-Completed runs open as a narrative report. For design research, read in this order:
+## Read the report
+
+Completed runs open as a block-based, editable report. Read in this order:
 
 <Steps>
-  <Step title="1. Visual comparison">
-    Confirm the correct Figma frames or design surfaces were evaluated. Do not analyze a report if the input is wrong.
+  <Step title="Analysis">
+    The verdict, key findings, recommendations, and concern hotspot maps. Confirm the right input was evaluated before analyzing anything.
   </Step>
-  <Step title="2. Findings">
-    Read the headline findings and what evidence supports them.
+  <Step title="Audience">
+    Population drivers, segment splits, and representative quotes. If quotes read generic or off-audience, improve the panel before deciding.
   </Step>
-  <Step title="3. Concern hotspots">
-    Look for confusion, trust concerns, and places where users hesitate. The accessibility audit sub-tab appears only when the `accessibility-audit` flag is enabled.
-  </Step>
-  <Step title="4. Population lens">
-    Check whether reactions differ by trait, behavior pattern, demographic slice, or cohort subgroup.
-  </Step>
-  <Step title="5. Voices">
-    Read representative quotes. If they sound generic or off-audience, improve the cohort before making a decision.
-  </Step>
-  <Step title="6. Recommendations">
-    Treat recommendations as critique inputs, not automatic design instructions.
+  <Step title="Methods & provenance">
+    How the panel was grounded, which fields were evidenced versus assumed, and the run configuration. This is what makes the report defensible.
   </Step>
 </Steps>
 
 ## Share the result
 
-**Export PDF** is gated by the `export-pdf-enabled` flag. With the flag on, the PDF includes the study question, hypothesis, configuration, evaluated surfaces, findings, concerns, recommendations, voices, population details, and the accessibility audit when available.
-
-**A/B comparison** between two completed runs is gated by `compare-feature`. With the flag on, the **Compare** action appears on the Simulations list and on completed run pages.
-
-Save important reports to the [Resource Library](/resource-library/reports) so the team can revisit the evidence.
+- **Export PDF** — `⌘E` on the report. Included on Free.
+- **Share link** — a tokenized read-only link for stakeholders without seats. Included on Free.
+- **Compare and Race** — put two completed runs side by side from the Simulations list.
 
 ## What to do with the answer
 
 | Result | Action |
 | --- | --- |
-| Sentia confirms what you already believed | Use the report as one input in critique or planning. Keep the evidence, but do not skip human research judgment. |
-| Sentia contradicts team consensus | Read concerns and voices carefully. Decide whether to revise, test with users, or run a sharper cohort. |
-| Sentia is split or low confidence | Treat the design as contested. Look for segment patterns and consider a smaller human study or another variant. |
+| Confirms what you believed | Use it as one input. Keep the evidence; don't skip judgment. |
+| Contradicts team consensus | Read concerns and quotes carefully. Revise, test with users, or run a sharper panel. |
+| Split or low confidence | Treat the decision as contested. Look for segment patterns; consider another variant. |
 
-## Follow-up loop
+Then close the loop: when you ship, bind the outcome back to the simulation so it counts toward your [Decision Hit Rate](/calibration/overview).
 
-After the first run:
+## CLI equivalent
 
-- Revise the surface in Design Agent or Figma.
-- Duplicate or rerun the simulation with a stronger prompt.
-- Compare 2 completed runs (`compare-feature` flag).
-- Save the comparison report if it changes the decision.
+```bash
+sentia simulate <populationId> "Test usage-based vs seat-based pricing framing" \
+  --input-source text \
+  --test-type ab_preference \
+  --mode fast \
+  --agents 50 \
+  --watch
+```
+
+Use `--dry-run` to see the credit estimate without launching. Input sources: `text`, `figma`, `website`.
 
 ## Next
 
 <CardGroup cols={2}>
-  <Card title="Design Agent handoff" icon="pen-ruler" href="/design-agent/simulation-handoff">
-    Send selected surfaces to simulation directly from Design Agent.
+  <Card title="Simulation lifecycle" icon="rotate" href="/concepts/lifecycle">
+    What happens between launch and the completed report.
   </Card>
   <Card title="Best practices" icon="trophy" href="/simulations/best-practices">
-    Input quality, cohort fit, when to rerun, and how to read disagreement.
+    Input quality, panel fit, when to rerun, and how to read disagreement.
   </Card>
 </CardGroup>

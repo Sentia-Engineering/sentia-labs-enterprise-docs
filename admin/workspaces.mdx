@@ -1,114 +1,74 @@
 ---
 title: "Workspaces"
-description: "Tenant isolation, multi-workspace patterns, and workspace settings."
+description: "Tenant isolation, workspace settings, and multi-workspace patterns."
 ---
 
-A **workspace** is the unit of tenant isolation in Sentia. All data - members, Figma sources, Design Agent sessions, simulations, populations, research artifacts, reports, integrations, decisions, and calibration history - is workspace-scoped.
+A **workspace** is the unit of tenant isolation in Sentia. Everything you create or connect — members, panels, simulations, reports, integrations, company context, credits, and the audit log — belongs to exactly one workspace.
 
 ## What's in a workspace
 
 ```
 Workspace
 ├── Members (with roles)
-├── Figma and enterprise integrations
-├── Design Agent projects and sources
-├── Populations
-├── Simulations
-├── Resource Library
-├── Decisions log
-├── Calibration history
-├── Workspace settings (region, branding, defaults)
+├── Integrations
+├── Panels (Populations)
+├── Simulations and reports
+├── Company context
+├── Credit wallet and plan
+├── Workspace settings
 └── Audit log
 ```
 
-PostgreSQL row-level security (RLS) is enforced on every tenant table — there's no way for one workspace's data to leak into another, even at the database query level. See [Security overview](/security/overview).
+## How isolation works
 
-## Single vs. multi-workspace
-
-Most customers use **one workspace per company**. Multi-workspace setups exist for:
-
-- **Holding companies** with distinct product portfolios where leadership doesn't need shared visibility
-- **Enterprises with strict data-residency requirements** — separate US and EU workspaces under one billing contract
-- **Agencies** serving multiple clients with strict client-data separation
-- **Strict regulatory contexts** where audit boundaries must align with business units
-
-If you're not sure whether you need multiple workspaces, default to one. Cross-workspace data sharing is not supported by design — splitting often creates more friction than it removes.
+Every request is scoped to a single workspace, and isolation is enforced at the database layer — there is no query path that returns another workspace's data. See [Security overview](/security/overview).
 
 ## Workspace settings
 
-| Setting | Notes |
+Settings live under **Settings** in the dashboard, organized into tabs plus a few standalone pages:
+
+| Surface | What it controls |
 | --- | --- |
-| **Name** | Display name; can be renamed |
-| **Slug** | URL-safe identifier; used in API paths |
-| **Region** | US (default) or EU. Determines data residency. Cannot be changed post-creation. |
-| **Time zone** | Default for displaying timestamps; user-level overrides possible |
-| **Default simulation mode** | Fast or Deep; default the wizard suggests |
-| **Design system guidance** | Workspace design document and accessibility rule PDFs |
-| **Default population** | Used by Design Agent simulation handoff |
-| **Default notification channel** | Completion alerts when workflow integrations are enabled |
-| **Trigger conventions** | Per-integration defaults for status names, labels, emoji when enabled |
-| **Branding** | Workspace name + logo on exported PDFs |
+| **General** | Workspace name and basics |
+| **Company** | Company context that grounds simulations — see [Company context](/admin/company-context) |
+| **Team** | Members, roles, and invitations — see [Members & roles](/admin/members-and-roles) |
+| **Billing** | Plan, credits, payment method — see [Billing & usage](/admin/billing-and-usage) |
+| **Integrations** | Connected providers — see [Integrations overview](/integrations/overview) |
+| **Metrics** | Metric configuration for connected analytics |
+| **Social dynamics** (standalone) | Peer-influence settings — see [Social dynamics](/admin/social-dynamics) |
+| **Simulation schedules** (standalone) | Recurring simulation runs — see [Simulation schedules](/admin/simulation-schedules) |
 
-## Data residency
+## Single vs. multi-workspace
 
-| Region | Where data lives | Sub-processors |
-| --- | --- | --- |
-| **US** (default) | AWS us-east-1 + us-west-2 | LLM, vector, and enabled provider data paths in US data centers |
-| **EU** (eu.sentialabs.ai) | AWS eu-west-1 | Same but EU-resident |
+Most teams use **one workspace per company**. Multi-workspace setups make sense for:
 
-Region is set at workspace creation and cannot be changed. If you need to migrate, contact your CSM.
+- **Studios and agencies** serving multiple clients with strict client-data separation — multi-client workspaces are included on **Studio and Enterprise** plans
+- **Holding companies** with distinct product portfolios
+- **Regulatory contexts** where audit boundaries must align with business units
 
-## Workspace creation
-
-New workspaces are created by Sentia (your CSM) at kickoff. Self-serve workspace creation is not available — it's gated by the enterprise contract.
-
-Workspace-level operations supported via API at `/admin/workspaces` (super-admin only):
-
-- List workspaces
-- Create workspace
-- Update workspace settings
-- Archive workspace
-
-See [API reference](/api-reference/endpoint/admin-workspaces).
+Cross-workspace data sharing is not supported by design. If you're not sure whether you need multiple workspaces, default to one. Additional workspaces are provisioned by Sentia — email [hello@sentialabs.io](mailto:hello@sentialabs.io) and we'll set them up for you.
 
 ## Switching workspaces
 
-If you're a member of multiple workspaces:
+If you belong to multiple workspaces, use the workspace switcher in the dashboard. Your role can differ per workspace, and panels, simulations, reports, integrations, and API requests always stay scoped to the selected workspace.
 
-- The workspace switcher is in the top-left of the dashboard
-- Each workspace has its own URL (`app.sentialabs.ai/{workspace-slug}/...`)
-- Your role can differ per workspace
+## Deleting a workspace
 
-Connected sources, Design Agent sessions, populations, reports, and API requests remain scoped to the selected workspace.
+There is no archive state — deletion is permanent and immediate.
 
-## Archiving
+Workspace deletion runs the full GDPR erasure cascade across every data store, requires the **Admin** role (or Owner), and requires typing the confirmation phrase `DELETE ALL DATA`. See [GDPR](/security/gdpr) for exactly what gets erased and in what order.
 
-Workspaces can be archived (not deleted) by super-admins. Archived workspaces:
-
-- Are read-only
-- Don't count against contract allocation
-- Preserve all data for audit/legal hold purposes
-- Can be unarchived if needed
-
-Permanent deletion requires explicit `DELETE ALL DATA` confirmation — see [GDPR](/security/gdpr).
-
-## Cross-workspace patterns
-
-Sentia doesn't support cross-workspace data sharing. If you need to share results across workspaces:
-
-- **Export PDF** from one workspace, attach to a meeting/Notion in another
-- **Manually re-create populations** with similar filter sets
-- **Use the API** to programmatically pull simulations from each and aggregate externally
-
-For genuine multi-tenant analytics, your CSM can discuss the **Group Workspace** feature on the enterprise+ tier — a roll-up view across workspaces for executives, while keeping operational data fully isolated.
+<Warning>
+Deletion is not reversible. The erasure cascade is designed so a retried deletion is always safe — but nothing is recoverable afterward.
+</Warning>
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Members & roles" icon="user-group" href="/admin/members-and-roles">
-    Owner / Admin / Operator / Viewer permissions.
+    The six workspace roles and what each can do.
   </Card>
-  <Card title="SSO & SCIM" icon="key" href="/admin/sso-scim">
-    Authentication and auto-provisioning.
+  <Card title="Company context" icon="building" href="/admin/company-context">
+    Ground every simulation in who you are and who you sell to.
   </Card>
 </CardGroup>

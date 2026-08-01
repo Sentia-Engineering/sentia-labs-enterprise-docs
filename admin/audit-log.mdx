@@ -1,160 +1,75 @@
 ---
 title: "Audit log"
-description: "Every mutation, sign-in, API call, and admin action — fully auditable, exportable, tamper-evident."
+description: "A tamper-evident, hash-chained record of every meaningful action in your workspace."
 ---
 
-Sentia logs every meaningful action with full attribution. The audit log lives at `/admin/audit` and supports filter/search/export for SOC 2, security investigations, and operational forensics.
+Sentia records every meaningful action — membership changes, integration connections, settings changes, simulation runs, billing events, GDPR operations — in a workspace-scoped audit log. The log is **append-only and hash-chained**, so tampering is detectable.
 
-## What gets logged
+## Who can access it
 
-Everything that changes state or accesses sensitive data:
-
-### Authentication
-- Sign-ins (successful and failed)
-- SAML assertion failures
-- SCIM provisioning events (create/update/delete)
-- Session terminations
-- API key creations and usages
-
-### Workspace administration
-- Member added / removed
-- Role changes
-- Integration connections / disconnections
-- Workspace settings changes
-- Configuration changes (triggers, defaults, alerts)
-- Billing actions
-
-### Data operations
-- Simulation runs (with cost)
-- Population builds and edits
-- Decision state transitions
-- Calibration events
-- Capture uploads
-- Trigger firings (including dedup'd / rate-limited)
-
-### Compliance operations
-- GDPR data deletion requests
-- GDPR data export requests
-- Sub-processor changes
-- Audit-log exports
-
-### Security events
-- Failed authorization (403)
-- SSRF attempts
-- Rate-limit hits
-- Suspicious patterns (multiple failed sign-ins from one IP)
-- Webhook signature failures
+| Action | Required role |
+| --- | --- |
+| View and filter the audit log | Operator or above |
+| Export the audit log | Admin or above, **Enterprise plan** (audit export capability) |
 
 ## What's in each entry
 
-```json
-{
-  "timestamp": "2026-05-25T14:32:17.041Z",
-  "actor": {
-    "type": "user",
-    "id": "usr_7c4e2a...",
-    "email": "ada@example.com",
-    "role": "Admin"
-  },
-  "action": "integration.connect",
-  "target": {
-    "type": "integration",
-    "id": "int_amplitude_8f9a2b...",
-    "provider": "amplitude"
-  },
-  "context": {
-    "ip": "192.0.2.42",
-    "user_agent": "Mozilla/5.0 ...",
-    "session_id": "ses_..."
-  },
-  "outcome": "success",
-  "metadata": {
-    "amplitude_project_id": "12345"
-  }
-}
-```
+Each entry is a flat record with:
 
-PII is preserved for audit fidelity but is workspace-scoped and access-controlled.
+| Field | What it holds |
+| --- | --- |
+| `action` | What happened (e.g., an integration connection, a role change) |
+| `category` | The event category |
+| `actorType`, `actorId` | Who did it (user, system, or integration) |
+| `resourceType`, `resourceId` | What it happened to |
+| `targetType`, `targetId` | A secondary target where relevant (e.g., the member whose role changed) |
+| `beforeState`, `afterState` | The change, captured as before/after snapshots |
+| `ipAddress` | Where the request came from |
+| `metadata` | Action-specific detail |
+| `prevHash`, `rowHash` | The tamper-evidence chain |
+| `createdAt` | When |
+
+Entries carry a schema version (currently 2) so exports stay parseable as the format evolves.
+
+## Tamper evidence
+
+The hash chain is enforced **at the database layer** — the application never writes the hashes. Each entry's hash incorporates the previous entry's hash, so any edit, deletion, or reordering breaks the chain and is detectable by walking it.
+
+There is no UI or API to edit or delete audit entries.
 
 ## Reading the log
 
-The dashboard view supports:
+The dashboard view supports filtering by time window, actor, action, and resource type, and each row expands to show the full before/after detail.
 
-| Filter | Examples |
-| --- | --- |
-| **Time window** | Last 24h / 7d / 30d / 90d / custom |
-| **Actor type** | User / Service account / System / Integration webhook |
-| **Action** | All `simulation.*`, all `integration.*`, etc. |
-| **Outcome** | Success / Failure / Blocked |
-| **Target type** | Population / Simulation / Decision / Integration / Member |
-| **Search** | Full-text across action, target, and metadata |
-
-Each row expands to show full JSON. Click an actor/target link to navigate to the affected resource.
-
-## Exporting
-
-| Format | Use |
-| --- | --- |
-| **CSV** | Spreadsheet analysis, sharing with auditors |
-| **JSON** | Piping into SIEM (Splunk, Datadog, etc.) |
-| **API** | Programmatic — `GET /admin/audit-events` |
-
-Exports are themselves audit-logged.
-
-## Retention
-
-| Tier | Retention period |
-| --- | --- |
-| **Hot storage** (queryable in dashboard) | 90 days |
-| **Warm storage** (queryable via API) | 1 year |
-| **Cold storage** (S3 export) | 7 years |
-
-Cold-storage logs are immutable (S3 Object Lock) for SOC 2 and regulatory requirements.
-
-Custom retention extensions available for regulated industries — contact your CSM.
-
-## Tamper-evidence
-
-Audit log entries are:
-
-- **Append-only** at the application level — there's no UI or API to edit/delete entries
-- **Hash-chained** — each entry's hash includes the previous entry's hash; tampering is detectable
-- **Encrypted at rest** with per-tenant KMS keys
-- **Streamed to immutable cold storage** daily
-
-For high-assurance contexts, request the chained-hash export from your CSM — auditors can independently verify the integrity of the log.
-
-## SIEM integration
-
-For workspaces with SIEM requirements:
-
-- **Webhook stream** — Sentia POSTs each audit event to your webhook URL in near-real-time
-- **API polling** — pull events on your cadence
-- **S3 bucket replication** — Sentia writes the cold-storage exports to your S3 bucket via cross-account role
-
-Setup is coordinated through your CSM. Most common SIEMs (Splunk, Datadog, Sumo Logic, Elastic) have one-click integrations via webhook.
-
-## Privacy considerations
-
-The audit log contains workspace-internal activity only. It does **not** contain:
-
-- LLM prompt content
-- Captured UI / Figma frame imagery (only metadata)
-- Verbatim text (only counts and timestamps)
-- Customer PII beyond what's needed for actor attribution
-
-GDPR data deletion requests cascade through the audit log — when a user is fully erased, their entries are redacted to `[REDACTED-USER]` while preserving the event records.
-
-## Useful audit queries
+Common questions it answers:
 
 | Question | Filter |
 | --- | --- |
-| Who connected integrations this week? | `action = integration.connect`, time = 7d |
-| Were there any failed sign-ins this month? | `action = auth.signin`, `outcome = failure`, time = 30d |
-| Who changed Owner roles? | `action = member.role_change`, `target.new_role = Owner` |
-| Did anyone export data? | `action = audit.export` OR `action = gdpr.export` |
-| What did this user do today? | `actor.email = <email>`, time = 24h |
-| Which simulations did this team run? | `action = simulation.run`, `actor.team = product-team` |
+| Who connected integrations this week? | Integration actions, last 7 days |
+| Who changed roles, and from what to what? | Member role changes — before/after states show both |
+| Did anyone export data? | Audit export and GDPR export actions |
+| What did this user do today? | Actor = user, last 24h |
+
+## Exporting
+
+Enterprise workspaces can export the log for auditors or a SIEM:
+
+| Surface | Details |
+| --- | --- |
+| **API list** | `GET /audit-log` — filterable, up to 500 entries per page |
+| **API export** | `GET /audit-log/export` — CSV or JSON, up to 10,000 rows per export |
+
+Exports are themselves audit-logged. For larger extractions, page through `GET /audit-log` programmatically.
+
+## Retention & GDPR
+
+Audit entries are retained for the life of the workspace and are erased with everything else when a workspace is deleted (see [GDPR](/security/gdpr)).
+
+When an individual user is deleted, their audit entries are **preserved** — the event record survives, with the user reference cleared. You keep the history without keeping the identity.
+
+## Privacy
+
+The audit log contains workspace activity metadata only. It does not contain LLM prompt or completion content, captured imagery, or verbatim research text.
 
 ## Next
 
@@ -163,6 +78,6 @@ GDPR data deletion requests cascade through the audit log — when a user is ful
     The full security posture.
   </Card>
   <Card title="GDPR" icon="user-shield" href="/security/gdpr">
-    Data deletion, export, and right-to-erasure handling.
+    Erasure, export, and the append-only erasure log.
   </Card>
 </CardGroup>
