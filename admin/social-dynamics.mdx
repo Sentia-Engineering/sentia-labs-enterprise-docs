@@ -1,9 +1,9 @@
 ---
 title: "Social dynamics"
-description: "Experimental setting for peer-influenced simulation waves."
+description: "Workspace setting for peer-influenced simulation waves — off by default, ×1.5 credits when on."
 ---
 
-Social dynamics is an experimental workspace setting for modeling peer influence. When enabled, later simulation waves can see sampled peer rationales from earlier waves.
+Social dynamics is a workspace setting for modeling peer influence. When enabled, later simulation waves can see sampled peer rationales from earlier waves. It's available on every plan and configured at **Settings → Social dynamics**.
 
 Use it only when social proof is part of the research question, such as:
 
@@ -12,24 +12,30 @@ Use it only when social proof is part of the research question, such as:
 - Community or marketplace behavior.
 - Enterprise rollouts where admins influence each other.
 
+<Warning>
+Enabling social dynamics applies a **×1.5 credit multiplier** to every agent decision in affected runs — expect roughly 50% higher credit cost. See [Billing & usage](/admin/billing-and-usage).
+</Warning>
+
 ## Settings
 
 | Setting | Meaning |
 | --- | --- |
-| **Enabled** | Turns peer-rationale exposure on for new runs. |
-| **Peer rationale count** | Number of prior rationales shown to later-wave agents. |
-| **Peer scope** | Whether peer examples come from the same cohort or broader workspace context. |
+| **Enabled** | Master toggle. Off by default — calibration baselines depend on it staying consistent. |
+| **Peer rationale count** | Number of prior rationales shown to later-wave agents. 1–8, default 3. |
+| **Peer scope** | Where peer examples come from: `same_cohort` (default) or `workspace`. Same-cohort falls back to workspace-wide when the cohort pool is smaller than the requested count. |
 
-Runs created while social dynamics is enabled are flagged so analysts know peer influence was part of the method.
+Runs created while social dynamics is enabled are flagged, so analysts know peer influence was part of the method.
+
+Changes are audit-logged with before/after values. For automation, the setting is also available via the API at `GET`/`PUT /workspace/social-dynamics`.
 
 ## Caution
 
-Most first-week onboarding should leave this setting off. Standard independent-agent runs are easier to explain, compare, and trust. Enable social dynamics only when the study question explicitly needs peer effects.
+Most early work should leave this setting off. Independent-agent runs are easier to compare, and calibration baselines assume the default. Enable social dynamics only when the study question explicitly needs peer effects.
 
 ## Next
 
 <CardGroup cols={2}>
-  <Card title="Simulation methodology" icon="flask" href="/simulations/results">
+  <Card title="Simulation results" icon="chart-mixed" href="/simulations/results">
     Review method details in completed reports.
   </Card>
   <Card title="Custom traits" icon="sliders" href="/admin/custom-traits">

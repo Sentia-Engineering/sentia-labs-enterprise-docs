@@ -1,137 +1,103 @@
 ---
 title: "Authentication"
-description: "All Sentia API requests require a WorkOS-issued JWT. This page covers getting one, refreshing, and revoking."
+description: "API keys with scopes, SDK write keys, and OAuth sessions for the dashboard, MCP server, and CLI."
 ---
 
-Sentia uses **WorkOS-issued JWTs** for API authentication. There are no password flows; corporate IdP only.
+Sentia has no password flows — user sign-in goes through our identity provider (SSO or hosted auth). For programmatic access you use **API keys**: opaque random tokens, not JWTs. Sentia stores only a SHA-256 hash of each key, so a key is shown once at creation and can't be recovered.
 
-## Getting an API token
+## API keys
 
-Three flows, depending on caller type:
+Create keys in **Settings → Developer → Keys**. Each key:
 
-### 1. User-issued API key (most common)
+- Starts with `sk_live_` (production) or `sk_test_` (test)
+- Is pinned to **one workspace** — it can never act on another
+- Must have **at least one scope** (see below)
+- Gets a role derived from its scopes: any write scope ⇒ **operator**; read-only scopes ⇒ **viewer**
 
-For programmatic access on behalf of a specific user:
-
-<Steps>
-  <Step title="Sign in to the dashboard">
-    Visit [app.sentialabs.ai](https://app.sentialabs.ai) and complete SSO.
-  </Step>
-  <Step title="Open API keys">
-    Settings → API keys → **+ Create API key**.
-  </Step>
-  <Step title="Pick scope">
-    Choose which workspace(s) the key has access to. Pick the lowest-privilege role appropriate for the use case.
-  </Step>
-  <Step title="Copy and store">
-    The key is shown once. Store it in your secret manager (AWS Secrets Manager, HashiCorp Vault, etc.). Sentia doesn't store the plaintext.
-  </Step>
-</Steps>
-
-Keys are JWTs internally; they're already signed and validated by WorkOS.
-
-### 2. Service account
-
-For automation and CI:
-
-<Steps>
-  <Step title="Workspace owner creates the service account">
-    Admin → API keys → **+ Create service account**.
-  </Step>
-  <Step title="Assign a role">
-    Pick the role (typically Operator or Viewer). Service accounts can't be Owners.
-  </Step>
-  <Step title="Issue an API key">
-    The service account gets one or more API keys. Multiple keys allow rotation without downtime.
-  </Step>
-</Steps>
-
-Service accounts don't have email addresses; their actions audit-log as `service:<account-name>`.
-
-### 3. CLI token
-
-Some enterprise capture workflows use a CLI-scoped token. Your CSM will provide setup details if this is enabled for your workspace.
-
-## Using the token
-
-Every API request needs:
-
-```http
-Authorization: Bearer <your-token>
-x-workspace-id: <workspace-uuid>
-```
-
-Example:
+Send it in the `X-API-Key` header:
 
 ```bash
-curl -X GET https://api.sentialabs.ai/api/simulations/7c4e2a-... \
-  -H "Authorization: Bearer eyJhbGciOi..." \
-  -H "x-workspace-id: 8f9a2b-..."
+curl https://api.sentialabs.ai/api/v1/simulations \
+  -H "X-API-Key: sk_live_..."
 ```
 
-If you omit `x-workspace-id` on data endpoints, the request will fail with `400 missing_workspace_header`.
+<Warning>
+Store keys in a secret manager, not in repo files. The key is shown once — Sentia keeps only the hash.
+</Warning>
 
-## Token lifecycle
+## Scopes
 
-| Token type | Default lifetime | Refresh model |
-| --- | --- | --- |
-| **User API key** | No expiration (revocable manually) | Rotate via dashboard |
-| **Service account key** | No expiration (revocable manually) | Rotate via dashboard or API |
-| **CLI session token** | 12 hours | Auto-refresh on use, full re-auth after 30 days |
-| **Browser session JWT** | 12 hours inactivity | Auto-refreshes during active use |
+Scopes gate what an API key can do. Session credentials use [roles](/admin/members-and-roles) instead — scopes are checked only for API-key requests. The 17 scopes:
 
-## Revoking tokens
-
-| Source | How |
+| Scope | Grants |
 | --- | --- |
-| **Dashboard** | Settings → API keys → key row → **Revoke** |
-| **API** | `DELETE /admin/api-keys/{key-id}` (Owner or Admin) |
-| **IdP deprovisioning** | SCIM remove → all user tokens revoked immediately |
-| **Workspace owner action** | Owner can revoke any token in their workspace |
+| `simulations:read` / `simulations:write` | Read / create and manage simulations |
+| `populations:read` / `populations:write` | Read / create and manage panels |
+| `calibration:read` | Read calibration data (Studio+) |
+| `captures:write` | Capture URLs |
+| `sources:read` / `sources:write` | Read / manage sources |
+| `browser_auth:read` / `browser_auth:write` | Read / manage browser auth artifacts |
+| `research:read` / `research:write` | Read / run research workflows |
+| `evidence:read` | Read source evidence |
+| `agent_decisions:read` / `agent_decisions:write` | Read / bind decisions and outcomes |
+| `world_model:read` | Read world-model coverage and segments |
+| `integrations:read` | Read integration health |
 
-Revocation is immediate. The token will be rejected on the next request with `401 token_revoked`.
+A request missing a required scope fails with `403 FORBIDDEN` and the message `API credential is missing required scope: <scope>`.
 
-## Audit logging
+## Managing keys via the API
 
-Every API request is audit-logged:
+| Method | Path | Does |
+| --- | --- | --- |
+| `GET` | `/api/v1/api-keys` | List keys (never returns the plaintext) |
+| `POST` | `/api/v1/api-keys` | Create a key — the plaintext is in this response only |
+| `PATCH` | `/api/v1/api-keys/:id` | Update label or scopes |
+| `DELETE` | `/api/v1/api-keys/:id` | Revoke. Immediate — the next request with that key gets `401 INVALID_API_KEY`. |
 
-- Bearer token ID (not the full token)
-- Workspace ID
-- Endpoint hit
-- HTTP status code
-- Request ID
-- Client IP and user agent
+## SDK write keys
 
-Visible in Admin → Audit log. See [Audit log](/admin/audit-log).
+The Sentia SDK reports shipped outcomes back to the simulations that predicted them. It uses a dedicated write-only credential sent as `X-Sentia-Write-Key`. Write keys can ingest events but can't read workspace data, so they're safe to deploy in production services.
 
-## Security recommendations
+| Method | Path | Does |
+| --- | --- | --- |
+| `GET` | `/api/v1/sdk-write-keys` | List write keys |
+| `POST` | `/api/v1/sdk-write-keys` | Create a write key |
+| `DELETE` | `/api/v1/sdk-write-keys/:id` | Revoke |
 
-- **Store keys in a secret manager**, not env files or repo files
-- **Use service accounts** for automation (not user-issued keys)
-- **Rotate keys quarterly** at minimum
-- **One key per use case** — separate keys for CI, internal tooling, monitoring
-- **Lowest-privilege role** — most read-only callers should use Viewer
-- **Monitor your own usage** — abnormal usage patterns indicate compromise
+## MCP server and CLI
 
-## Common authentication errors
+The Sentia MCP server and the `sentia` CLI authenticate with OAuth JWTs issued by our identity provider — run `sentia login` to start the flow. These tokens carry a fixed **operator** role. You can also pass an API key to either tool if you prefer machine credentials.
 
-| Status | Code | Meaning | Fix |
-| --- | --- | --- | --- |
-| 401 | `missing_token` | No `Authorization` header | Include `Authorization: Bearer ...` |
-| 401 | `invalid_token` | Token is malformed | Re-issue the key |
-| 401 | `token_revoked` | Token has been revoked | Create a new key |
-| 401 | `token_expired` | Session token expired (CLI only) | Re-run `sentia auth login` |
-| 403 | `workspace_access_denied` | Token is valid but not authorized for this workspace | Verify `x-workspace-id` matches your token's scope |
-| 403 | `role_insufficient` | Action requires higher role | Get a key with appropriate role |
-| 400 | `missing_workspace_header` | No `x-workspace-id` on a data endpoint | Add the header |
+## Rate limits per credential
+
+API-key requests get a per-credential bucket on top of workspace limits:
+
+| Key role | Limit |
+| --- | --- |
+| admin | 1,000 requests / minute |
+| operator | 100 requests / minute |
+| viewer | 60 requests / minute |
+
+See [Rate limits](/api-reference/rate-limits) for the workspace-level layers.
+
+## Authentication errors
+
+| Status | Code | Cause |
+| --- | --- | --- |
+| 401 | `UNAUTHORIZED` | No credential, or the credential couldn't be resolved |
+| 401 | `INVALID_API_KEY` | "Invalid API key format" or "API key is invalid or revoked" |
+| 401 | `TOKEN_EXPIRED` | Session or OAuth token expired — sign in again |
+| 401 | `TOKEN_INVALID` | Token malformed or signature check failed |
+| 403 | `FORBIDDEN` | Credential valid but missing the required scope or role |
+| 403 | `WORKSPACE_REVOKED` | The workspace this credential belongs to is suspended |
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Workspace scoping" icon="building" href="/api-reference/workspace-scoping">
-    How multi-workspace access works.
+    How credentials resolve to a workspace.
   </Card>
   <Card title="Rate limits" icon="gauge-high" href="/api-reference/rate-limits">
-    Per-workspace rate limits.
+    Workspace and credential limits.
   </Card>
 </CardGroup>

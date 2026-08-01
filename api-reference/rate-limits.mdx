@@ -1,121 +1,80 @@
 ---
 title: "Rate limits"
-description: "Per-workspace limits, how to read them in response headers, and the correct retry-after handling."
+description: "The three limit layers — plan tier, global abuse ceilings, and per-credential buckets — and how to handle 429s."
 ---
 
-Sentia enforces per-workspace rate limits to keep the platform fair and stable.
+Sentia enforces three layers of rate limiting. A request must pass all three; the strictest applicable layer wins.
 
-## Default limits
+## Layer 1: plan tier (per workspace)
 
-| Limit | Default |
+Your plan sets the binding requests-per-minute limit for the whole workspace:
+
+| Plan | Limit |
 | --- | --- |
-| **API requests (general)** | 100 / minute / workspace |
-| **Simulation creates** | 10 / minute / workspace |
-| **Webhook deliveries (inbound)** | 1,000 / minute / provider |
-| **On-demand integration sync** | 10 / hour / integration |
+| Free | 60 / min |
+| Pro | 300 / min |
+| Studio | 900 / min |
+| Enterprise | Unlimited |
 
-For more workspace-level quotas (concurrent simulations, storage), see [Limits & quotas](/reference/limits-and-quotas).
+Exceeding it returns `429 LIMIT_EXCEEDED` with a suggestion of the next tier:
 
-## Response headers
-
-Every API response includes rate-limit headers:
-
-```http
-X-RateLimit-Limit: 100
-X-RateLimit-Remaining: 87
-X-RateLimit-Reset: 1716656400
-X-RateLimit-Resource: api-general
-```
-
-- **`X-RateLimit-Limit`** — the limit for the current bucket
-- **`X-RateLimit-Remaining`** — requests remaining in the current window
-- **`X-RateLimit-Reset`** — Unix timestamp when the window resets
-- **`X-RateLimit-Resource`** — which bucket (e.g., `api-general`, `simulations-create`)
-
-## When you hit a limit
-
-```http
-HTTP/1.1 429 Too Many Requests
-Retry-After: 28
-Content-Type: application/json
-
+```json
 {
-  "error": "rate_limit_exceeded",
-  "message": "Rate limit exceeded for this workspace",
-  "resource": "api-general",
-  "retry_after_seconds": 28
+  "error": {
+    "code": "LIMIT_EXCEEDED",
+    "message": "Workspace rate limit exceeded for your plan.",
+    "details": { "limit": 300, "suggestedPlan": "STUDIO" }
+  }
 }
 ```
 
-The `Retry-After` header tells you when to retry. Always honor it.
+Headers: `X-RateLimit-Limit-Workspace` and `X-RateLimit-Remaining-Workspace`.
 
-## Recommended retry strategy
+## Layer 2: global abuse ceilings
 
-For 429 responses:
+Platform-wide abuse ceilings apply to everyone on a short rolling window with a small burst tolerance. They sit well above normal product usage — you should only encounter them during runaway loops or abusive traffic. Exceeding one returns `429 RATE_LIMITED`.
 
-1. **Wait `Retry-After` seconds** before retrying
-2. **If the same request fails again with 429**, double the wait (exponential backoff)
-3. **Cap at 5 minutes** of accumulated wait
-4. **Surface to monitoring** after 3 retries — there's likely an actual problem
+Headers on every response:
 
-For other transient errors (5xx, network), retry with exponential backoff starting at 1 second, max 60 seconds. Don't retry on 4xx (client errors).
+```http
+RateLimit-Limit: 300
+RateLimit-Remaining: 287
+RateLimit-Reset: 42
+```
 
-## Burst tolerance
+<Note>
+`RateLimit-Reset` is **seconds until the window resets**, not a Unix timestamp.
+</Note>
 
-The general API rate limit has ~1.5× burst tolerance. You can briefly exceed 100/minute as long as your average stays under. Sustained bursting eventually triggers 429s.
+## Layer 3: per-credential bucket (API keys)
 
-Simulation creates are stricter — they don't have burst tolerance because of the downstream LLM and compute cost.
+Each API key gets its own bucket based on its role:
 
-## Per-bucket reasoning
+| Key role | Limit |
+| --- | --- |
+| admin | 1,000 / min |
+| operator | 100 / min |
+| viewer | 60 / min |
 
-Different buckets exist because operations have different cost profiles:
+Exceeding it returns `429 RATE_LIMIT_EXCEEDED` with a message like `API key rate limit exceeded. Retry after 12s.`
 
-| Bucket | Cost profile | Why a separate bucket |
-| --- | --- | --- |
-| `api-general` | Cheap reads | High limit, burst-tolerant |
-| `simulations-create` | Expensive (LLM calls downstream) | Low limit, strict |
-| `populations-build` | Very expensive | Counted within `simulations-create` |
-| `captures-url` | Moderate (headless browser) | Stricter than general |
-| `admin-export` | Heavy I/O | Strict; per-day quota too |
+## Handling 429s
 
-## Webhook inbound rate
+Every 429 includes a `Retry-After` header (seconds). Recommended strategy:
 
-When integration webhooks send Sentia events (Slack reactions, LaunchDarkly flag changes, etc.), Sentia enforces per-provider rate limits. Excess events are dropped with a 429 response to the provider; providers retry per their own schedule.
+1. Wait `Retry-After` seconds before retrying.
+2. If it fails again, double the wait (exponential backoff).
+3. Cap accumulated waiting at a few minutes and alert your monitoring — sustained 429s usually mean you need a higher plan tier or fewer concurrent workers.
 
-If you're seeing webhook dropouts, your CSM can raise the inbound webhook limit for specific high-volume integrations.
+For 5xx and network errors, retry with exponential backoff starting at 1 second. Don't retry other 4xx responses.
 
-## Asking for higher limits
+## Exempt paths
 
-Custom limits available on request:
+No rate limiting applies to `/health*`, `/ready*`, `/version`, and `/webhooks/*`.
 
-- High-volume CI integrations
-- Bulk migrations or backfills
-- Production traffic patterns Sentia hasn't seen before
+## When the limiter itself is unavailable
 
-Contact your CSM. Most increases happen within hours.
-
-## Throttling vs. blocking
-
-429 means "slow down" — the request didn't happen and you can retry. It's not a block.
-
-Persistent abuse (1000+ 429s in a short window, or repeated 429 ignoring) escalates to:
-
-- Slack notification to workspace admin
-- Temporary lower limit (auto-revert after 1 hour)
-- Email to [hello@sentialabs.io](mailto:hello@sentialabs.io) for review
-
-This is to protect you from accidentally taking down your own integration.
-
-## SDKs
-
-When Sentia ships official SDKs, they'll:
-
-- Automatically honor `Retry-After`
-- Use exponential backoff for transient errors
-- Surface rate-limit warnings to your application logger
-- Optionally rate-limit client-side to stay below quota
-
-Until then, implement these in your HTTP client wrapper.
+Rate limiting fails closed. If the backing store or entitlements lookup is down, requests return `503 DEPENDENCY_UNAVAILABLE` rather than passing unmetered. Retry with backoff.
 
 ## Next
 

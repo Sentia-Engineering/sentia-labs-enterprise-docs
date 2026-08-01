@@ -1,103 +1,106 @@
 ---
 title: "Create simulation"
-api: "POST /api/simulations"
-description: "Queue a new simulation run. Returns 202 with the simulation ID; results stream in via webhooks or polling."
+api: "POST /api/v1/simulations"
+description: "Queue a simulation run. Returns 202 with the simulation ID and a decisionKey for SDK outcome reporting."
 ---
 
-Creates a new simulation against a population and scenario. The request returns immediately with status `queued`; the simulation runs asynchronously.
+Creates a simulation against a panel. The request returns **202** immediately; the run proceeds asynchronously. Subscribe to `simulation.completed` / `simulation.failed` [webhooks](/api-reference/webhooks) (Studio+), stream progress via the `links.stream` SSE endpoint, or poll [`GET /api/v1/simulations/{id}`](/api-reference/endpoint/simulations-get).
 
-To get notified when it completes, subscribe to the `simulation.completed` [webhook event](/api-reference/webhooks). Alternatively, poll `GET /api/simulations/{id}` (see [Get simulation](/api-reference/endpoint/simulations-get)).
+**Auth:** Operator role or an API key with `simulations:write`.
 
 ## Request
 
 ```bash
-curl -X POST https://api.sentialabs.ai/api/simulations \
-  -H "Authorization: Bearer $SENTIA_TOKEN" \
-  -H "x-workspace-id: $WORKSPACE_ID" \
+curl -X POST https://api.sentialabs.ai/api/v1/simulations \
+  -H "X-API-Key: $SENTIA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "populationId": "pop_8f9a2b...",
-    "scenarioId": "scn_3b4c5d...",
-    "config": {
-      "mode": "deep",
-      "agentCount": 2000,
-      "maxDurationMs": 1800000,
-      "convergenceThreshold": 0.95
-    }
+    "populationId": "...",
+    "scenario": {
+      "title": "Shorter free trial",
+      "description": "Would first-time admins accept a 7-day trial?",
+      "inputSource": "text",
+      "type": "ab_preference",
+      "choices": ["7-day trial", "14-day trial"]
+    },
+    "config": { "mode": "fast" },
+    "successMetricKey": "trial_to_paid",
+    "successThreshold": 0.12
   }'
 ```
-
-## Headers
-
-| Header | Required | Notes |
-| --- | --- | --- |
-| `Authorization: Bearer <token>` | ✅ | WorkOS JWT |
-| `x-workspace-id` | ✅ | Target workspace |
-| `Content-Type: application/json` | ✅ | |
-| `Idempotency-Key` | Optional | UUID to dedup retries within 24h |
 
 ## Body
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `populationId` | UUID | ✅ | Must be a Ready-state population |
-| `scenarioId` | UUID | ✅ | Created beforehand via the Scenarios endpoint (or auto-created in the wizard) |
-| `config.mode` | enum | ✅ | `"fast"` or `"deep"` |
-| `config.agentCount` | int | ✅ | UI runs cannot exceed the selected population; API programs can support up to 10,000 where enabled |
-| `config.maxDurationMs` | int | ✅ | Hard timeout in milliseconds |
-| `config.convergenceThreshold` | float | Optional | 0.50–0.99, default 0.95 |
+| `populationId` | string | Yes | The panel to run against |
+| `scenarioId` | string | Optional | Reference a saved scenario — or pass an inline `scenario` instead |
+| `scenario` | object | Optional | Inline scenario: `title`, `description`, `inputSource` (`text` \| `figma` \| `website`), `type` (`ab_preference` \| `open_ended` \| `competitive`), plus type-specific fields — `choices`, `competitors`, `tasks`, `figmaFrames`, `startUrl`, `successCriteria`, `prototypes`, `agentContext` |
+| `config` | object | Optional | `agentCount` and `maxDurationMs` are optional (server derives sensible values); `mode` defaults to `fast`; `convergenceThreshold` 0–1, default 0.95 |
+| `callbackUrl` | string | Optional | POSTed when the run finishes |
+| `hypothesis` | string | Optional | What you expect — shown in the report |
+| `randomSeed` | int | Optional | For reproducible runs |
+| `replayOfSimulationId` | string | Optional | Re-run a prior simulation |
+| `source` | enum | Optional | `web` \| `api` \| `mcp` \| `cli` |
+| `successMetricKey` / `successThreshold` | string / number | Optional | Defines success; the response's `decisionKey` lets the SDK bind shipped outcomes back to this run |
+| `groundingProviders` | array | Optional | Restrict which connected integrations ground the run |
+| `projectId` | string | Optional | Attach to a project |
 
-See [Modes](/simulations/modes) and [Convergence](/simulations/convergence) for guidance.
+One of `scenarioId` or `scenario` is required — omitting both returns `400 INLINE_SCENARIO_REQUIRED`.
 
 ## Response — 202 Accepted
 
 ```json
 {
-  "id": "sim_8f9a2b...",
-  "status": "queued",
-  "createdAt": "2026-05-25T14:32:17Z",
-  "populationId": "pop_8f9a2b...",
-  "scenarioId": "scn_3b4c5d...",
-  "config": {
-    "mode": "deep",
-    "agentCount": 2000,
-    "maxDurationMs": 1800000,
-    "convergenceThreshold": 0.95
-  },
-  "estimatedDurationMs": 600000,
-  "estimatedLlmCalls": 6000
+  "simulationId": "...",
+  "decisionKey": "dk_...",
+  "status": "pending",
+  "populationId": "...",
+  "predecessorRunId": null,
+  "scenarioType": "ab_preference",
+  "agentCountTarget": 50,
+  "personaLocale": "en-US",
+  "stimulusLocale": "en-US",
+  "createdAt": "2026-07-31T14:32:17Z",
+  "config": { "mode": "fast", "convergenceThreshold": 0.95 },
+  "callbackUrl": null,
+  "links": {
+    "self": "/api/v1/simulations/...",
+    "results": "/api/v1/simulations/.../results",
+    "stream": "/api/v1/simulations/.../stream"
+  }
 }
 ```
 
-## Status transitions
+If grounding stability is low, the response includes an `X-Sentia-Grounding-Warning` header.
 
-After creation, the simulation moves through:
+## Status lifecycle
 
 ```
-queued → running → converging → completed
+pending → running → converging → completed
                               ↘ failed
+        (cancelled at any point via POST /:id/cancel)
 ```
-
-See [Simulation lifecycle](/concepts/lifecycle).
 
 ## Errors
 
 | Status | Code | Cause |
 | --- | --- | --- |
-| 400 | `missing_workspace_header` | Missing `x-workspace-id` |
-| 401 | `invalid_token` | Token missing or invalid |
-| 403 | `role_insufficient` | Viewer role can't create simulations |
-| 422 | `validation_failed` | Body validation failed; see `details` |
-| 422 | `population_not_ready` | Population is still building or validating |
-| 429 | `rate_limit_exceeded` | More than 10 creates per minute |
+| 400 | Zod flatten | Body failed validation |
+| 400 | `INLINE_SCENARIO_REQUIRED` | Neither `scenarioId` nor `scenario` provided |
+| 402 | `INSUFFICIENT_CREDITS` | Not enough credits for the run |
+| 403 | `FEATURE_NOT_ON_PLAN` | Scenario type or mode requires a higher plan (e.g. Deep reasoning and Competitive are Pro+) |
+| 503 | `TEMPORAL_DISPATCH_FAILED` | Workflow couldn't be dispatched; retry |
 
-See [Errors](/api-reference/errors).
+<Note>
+This route has no idempotency support — dedupe retries on your side. See [Idempotency](/api-reference/errors#idempotency).
+</Note>
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Get simulation" icon="magnifying-glass" href="/api-reference/endpoint/simulations-get">
-    Poll status or get final results.
+    Poll status or fetch results.
   </Card>
   <Card title="Webhooks" icon="bolt" href="/api-reference/webhooks">
     Subscribe to `simulation.completed`.

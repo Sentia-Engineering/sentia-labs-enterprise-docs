@@ -1,104 +1,67 @@
 ---
 title: "GDPR data export"
 api: "POST /admin/data-export-request"
-description: "Export all workspace data in machine-readable format. GDPR right to portability."
+description: "Export all workspace data as JSON. Synchronous — the response includes the completed export."
 ---
 
-Queues an export of all workspace data. Returns a job ID; the export is delivered via signed S3 URL when complete (typically within 24 hours, usually < 1 hour for small workspaces).
+Exports all workspace data for the GDPR right to portability. The export runs **synchronously** — the request returns `200` with the completed export record; there's no job to poll.
 
-For the dashboard flow and what's included, see [GDPR → Right to portability](/security/gdpr#right-to-portability-data-export).
+**Auth:** Admin role. The workspace always comes from your credential — passing a `workspaceId` in the body is rejected by design.
+
+Note the path: `/admin/data-export-request`, **without** the `/api/v1` prefix. For the dashboard flow, see [GDPR](/security/gdpr).
 
 ## Request
 
 ```bash
 curl -X POST https://api.sentialabs.ai/admin/data-export-request \
   -H "Authorization: Bearer $SENTIA_TOKEN" \
-  -H "x-workspace-id: $WORKSPACE_ID" \
   -H "Content-Type: application/json" \
-  -d '{
-    "workspaceId": "ws_8f9a2b...",
-    "format": "json",
-    "includeCaptures": true,
-    "notifyEmail": "owner@example.com"
-  }'
+  -d '{ "format": "json" }'
 ```
 
 ## Body
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `workspaceId` | UUID | ✅ | Must match `x-workspace-id` |
-| `format` | enum | Optional | `"json"` (default) or `"csv"` |
-| `includeCaptures` | bool | Optional | Default `true`. Captures can be very large. |
-| `notifyEmail` | string | Optional | Email to notify with the download link |
-| `dateRange` | object | Optional | `{ "start": "2026-01-01", "end": "2026-05-25" }` — defaults to all-time |
+| `format` | enum | Optional | `"json"` only (the default). `csv` is rejected. |
 
-## Response — 202 Accepted
+## Response — 200 OK
 
 ```json
 {
-  "exportRequestId": "exp_8f9a2b...",
-  "workspaceId": "ws_8f9a2b...",
-  "status": "queued",
-  "estimatedCompletionMs": 1800000,
-  "format": "json",
-  "includeCaptures": true,
-  "notifyEmail": "owner@example.com"
-}
-```
-
-## Getting the result
-
-Poll:
-
-```bash
-GET /admin/data-export-request/exp_8f9a2b...
-```
-
-Returns:
-
-```json
-{
-  "exportRequestId": "exp_8f9a2b...",
+  "exportId": "3f7c9a1e-...",
   "status": "completed",
-  "completedAt": "2026-05-25T15:08:42Z",
-  "expiresAt": "2026-06-01T15:08:42Z",
+  "workspaceId": "...",
   "format": "json",
-  "downloadUrl": "https://s3.us-east-1.amazonaws.com/sentia-exports-private/...?X-Amz-Signature=...",
-  "totalSizeBytes": 4823402100,
-  "manifest": {
-    "simulations": { "count": 1247, "files": ["simulations/manifest.json", "..."] },
-    "populations": { "count": 12, "...": "..." },
-    "decisions": { "count": 489, "...": "..." },
-    "captures": { "count": 89, "totalSizeBytes": 3210000000 },
-    "auditLog": { "count": 28401, "...": "..." }
+  "sizeBytes": 48234021,
+  "postgresRecordCounts": {
+    "simulations": 1247,
+    "populations": 12,
+    "...": "..."
   }
 }
 ```
 
-The signed download URL is **single-use** and valid for 7 days. Re-request the export if expired.
+## Downloading
 
-## What's in the export
+```bash
+curl -OJ https://api.sentialabs.ai/admin/data-export-request/<exportId> \
+  -H "Authorization: Bearer $SENTIA_TOKEN"
+```
 
-- `simulations/` — JSON per simulation with all metadata, configuration, results, agent decisions
-- `populations/` — JSON per population including agent profiles
-- `decisions/` — JSON per decision with full lifecycle history
-- `integrations/` — Integration configs (credentials excluded)
-- `auditLog/` — JSONL of all audit events in the export period
-- `captures/` — Raw images and content, organized by simulation ID
-- `manifest.json` — File index and integrity hashes
+`GET /admin/data-export-request/:exportId` **streams the JSON bundle directly** as an attachment (`Content-Disposition`) — there is no signed URL. `exportId` is a UUID.
 
 ## Errors
 
-| Status | Code | Cause |
+<Note>
+The GDPR routes use a flat error body — `{"error": "<string>"}` — not the standard envelope.
+</Note>
+
+| Status | Body | Cause |
 | --- | --- | --- |
-| 403 | `role_insufficient` | Requires Admin or Owner role |
-| 422 | `invalid_date_range` | `dateRange.start` > `dateRange.end` |
-| 429 | `rate_limit_exceeded` | Max 5 export requests per workspace per day |
-
-## Audit
-
-The export request, completion, and any download events are all audit-logged. See [Audit log](/admin/audit-log).
+| 403 | `{"error": "..."}` | Caller isn't an Admin |
+| 400 | `{"error": "..."}` | Invalid format, or `workspaceId` included in the body |
+| 404 | `{"error": "Export not found for this workspace."}` | Unknown or foreign `exportId` |
 
 ## Next
 
@@ -107,6 +70,6 @@ The export request, completion, and any download events are all audit-logged. Se
     What's exported and how to action requests.
   </Card>
   <Card title="Data deletion" icon="trash" href="/api-reference/endpoint/admin-data-deletion">
-    Permanent deletion via right-to-erasure.
+    Export before you erase (recommended).
   </Card>
 </CardGroup>

@@ -1,172 +1,137 @@
 ---
 title: "Errors"
-description: "The error envelope, status codes, and how to debug common failures."
+description: "The error envelope, status codes, the full error-code table, and how validation and idempotency really behave."
 ---
 
-All Sentia API errors return JSON in a consistent envelope and follow standard HTTP semantics.
+Sentia API errors return JSON in a consistent envelope with SCREAMING_SNAKE codes and standard HTTP semantics.
 
 ## Error envelope
 
 ```json
 {
-  "error": "machine_readable_code",
-  "message": "Human-readable description of what went wrong",
-  "request_id": "req_8f9a2b...",
-  "documentation_url": "https://docs.sentialabs.ai/api-reference/errors",
-  "details": {
-    "field": "specific to the error code"
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Population not found",
+    "details": { "populationId": "..." }
   }
 }
 ```
 
-Always pass `request_id` when contacting support — it lets us trace the exact request through our logs.
+`details` is optional and code-specific. Unhandled server errors return:
+
+```json
+{ "error": { "code": "INTERNAL_ERROR", "message": "An unexpected error occurred" } }
+```
+
+<Note>
+Two exceptions to the envelope: **validation failures** return `400` with the raw Zod flatten under `error` (see below), and the **GDPR admin routes** (`/admin/data-export-request`, `/admin/data-deletion-request`) return a flat `{"error": "<string>"}` body.
+</Note>
 
 ## Status codes
 
-| Code | Meaning |
-| --- | --- |
-| **200** | Success |
-| **201** | Created |
-| **202** | Accepted (async; the resource is queued, not yet complete) |
-| **204** | Success with no body |
-| **400** | Bad request — client-side error in the request |
-| **401** | Authentication required or invalid |
-| **403** | Authenticated but not authorized for this action |
-| **404** | Resource not found |
-| **409** | Conflict — resource state doesn't allow the action |
-| **422** | Validation error — request body is malformed or contains invalid values |
-| **429** | Rate limit exceeded |
-| **500** | Server error |
-| **503** | Service unavailable — temporary outage |
+The API uses: `200`, `201`, `202` (accepted — async work queued), `204`, `400`, `401`, `402` (insufficient credits), `403`, `404`, `409`, `410` (gone), `429`, `500`, `501`, `502`, `503`.
 
-## Common error codes
+Validation failures are **400**, not 422.
 
-### Authentication
+## Error codes
+
+### Auth & access
 
 | Code | Status | Cause |
 | --- | --- | --- |
-| `missing_token` | 401 | No `Authorization` header |
-| `invalid_token` | 401 | Token is malformed |
-| `token_revoked` | 401 | Token was revoked |
-| `token_expired` | 401 | Session token expired |
-| `workspace_access_denied` | 403 | Token doesn't grant access to this workspace |
-| `role_insufficient` | 403 | Action requires higher role |
+| `UNAUTHORIZED` | 401 | No credential or unresolvable credential |
+| `INVALID_API_KEY` | 401 | Malformed, invalid, or revoked API key |
+| `TOKEN_EXPIRED` | 401 | Session/OAuth token expired |
+| `TOKEN_INVALID` | 401 | Token malformed or failed verification |
+| `INVALID_MCP_CHANNEL_ATTESTATION` | 401 | MCP channel attestation failed |
+| `FORBIDDEN` | 403 | Missing scope or role for this action |
+| `WORKSPACE_REVOKED` | 403 | Workspace suspended |
+| `WORKSPACE_NOT_FOUND` | 404 | Workspace doesn't exist or you're not a member |
 
-### Workspace scoping
-
-| Code | Status | Cause |
-| --- | --- | --- |
-| `missing_workspace_header` | 400 | No `x-workspace-id` on a data endpoint |
-| `workspace_not_found` | 404 | Workspace ID doesn't exist |
-| `wrong_region` | 400 | EU workspace queried via US API or vice versa |
-
-### Validation
+### Plan, credits & limits
 
 | Code | Status | Cause |
 | --- | --- | --- |
-| `validation_failed` | 422 | One or more fields are invalid; `details` lists per-field errors |
-| `unsupported_combination` | 422 | Field values conflict (e.g., trying to connect a second analytics provider) |
-| `out_of_range` | 422 | Numeric field outside allowed range |
-| `unknown_field` | 422 | Request contains a field the API doesn't recognize |
+| `INSUFFICIENT_CREDITS` | 402 | Not enough credits for the operation — top up or enable auto-recharge |
+| `FEATURE_NOT_ON_PLAN` | 403 | The capability requires a higher plan tier |
+| `LIMIT_EXCEEDED` | 429 | Workspace plan-tier rate limit hit; response suggests the next tier |
+| `RATE_LIMIT_EXCEEDED` | 429 | Per-API-key bucket exhausted |
+| `RATE_LIMITED` | 429 | Global abuse ceiling hit |
+| `SEAT_LIMIT_REACHED` | 403 | Workspace is at its seat limit |
+| `BILLING_NOT_CONFIGURED` | 400 | Billing action requires a configured payment method |
 
-### Rate limiting
-
-| Code | Status | Cause |
-| --- | --- | --- |
-| `rate_limit_exceeded` | 429 | Bucket quota hit; `Retry-After` header tells when to retry |
-
-### Resources
+### Request & resource
 
 | Code | Status | Cause |
 | --- | --- | --- |
-| `resource_not_found` | 404 | The requested resource doesn't exist or you don't have access |
-| `resource_conflict` | 409 | State machine doesn't allow this transition (e.g., can't cancel a completed simulation) |
-| `resource_in_use` | 409 | Trying to delete something that's still referenced (e.g., a population with running simulations) |
-| `quota_exceeded` | 422 | Workspace contract quota exceeded; CSM can raise |
+| `VALIDATION_ERROR` | 400 | Request failed structured validation; `details` lists issues |
+| `NOT_FOUND` | 404 | Resource doesn't exist in this workspace |
+| `CONFLICT` | 409 | Resource state doesn't allow the action |
+| `GONE` | 410 | Resource permanently removed |
+| `INVITATION_INVALID` | 400 | Invitation token invalid or used |
+| `INVITATION_EMAIL_MISMATCH` | 403 | Invitation was issued to a different email |
+| `ONBOARDING_INVALID` | 400 | Onboarding state doesn't allow this step |
+| `CALIBRATION_BINDING_REQUIRED` | 400 | Operation needs a calibration binding first |
+| `INLINE_SCENARIO_REQUIRED` | 400 | Simulation needs an inline `scenario` when no `scenarioId` is given |
+| `FIGMA_FILE_KEY_MISSING` | 400 | Figma scenario missing its file key |
+| `LOVABLE_DEPLOYMENT_URL_MISSING` | 400 | Lovable scenario missing its deployment URL |
 
-### Provider / external
+### Dispatch & upstream
 
 | Code | Status | Cause |
 | --- | --- | --- |
-| `provider_unavailable` | 503 | Downstream LLM or integration provider is down; retry later |
-| `provider_auth_failed` | 502 | Integration credentials expired or revoked |
-| `webhook_signature_invalid` | 400 | Webhook payload signature didn't verify |
+| `DEPENDENCY_UNAVAILABLE` | 503 | A required backing service is unavailable; retry with backoff |
+| `TEMPORAL_DISPATCH_FAILED` | 503 | Simulation workflow couldn't be dispatched |
+| `POPULATION_BUILD_DISPATCH_FAILED` | 503 | Panel build couldn't be dispatched |
+| `VALIDATION_DISPATCH_FAILED` | 503 | Validation run couldn't be dispatched |
+| `WORKOS_ERROR` | 502 | Upstream auth provider error |
+| `FIRECRAWL_NOT_CONFIGURED` | 503 | URL capture backend not configured |
+| `LOCALHOST_CAPTURE_RUNTIME_REQUIRED` | 501 | Localhost capture needs the local runtime (CLI) |
+| `CAPTURE_URL_REJECTED` | 400 | URL failed the SSRF guard |
+| `CAPTURE_STATE_UNCERTAIN` | 503 | Capture outcome unknown; safe to retry |
+| `INVALID_PROVIDER` | 400 | Unknown integration provider slug; message lists valid ones |
+| `INTERNAL_ERROR` | 500 | Unhandled server error |
 
-## Validation error structure
+## Validation errors
 
-For `422 validation_failed`, the `details` object lists per-field errors:
+Body validation is Zod-based. Failures return **400** with the raw Zod flatten:
 
 ```json
 {
-  "error": "validation_failed",
-  "message": "Request body failed validation",
-  "request_id": "req_...",
-  "details": {
-    "fields": [
-      {
-        "field": "config.agentCount",
-        "error": "out_of_range",
-        "message": "Must be between 1 and 10000",
-        "received": 50000
-      },
-      {
-        "field": "populationId",
-        "error": "uuid_invalid",
-        "message": "Must be a valid UUID v4"
-      }
-    ]
+  "error": {
+    "formErrors": [],
+    "fieldErrors": {
+      "spec": ["Required"],
+      "size": ["Number must be greater than or equal to 10"]
+    }
   }
 }
 ```
 
-Use this structure to surface targeted error messages to your end users.
+Use `fieldErrors` to surface per-field messages.
 
 ## Idempotency
 
-For state-changing operations (POST/PUT/DELETE), include an `Idempotency-Key` header:
+There is no global `Idempotency-Key` header. Support varies by route:
 
-```http
-Idempotency-Key: <uuid-or-deterministic-key>
-```
-
-Requests with the same key within 24 hours return the original response, avoiding duplicates if your client retries on network errors.
-
-Idempotency keys should be:
-
-- Unique per logical operation
-- Stable across retries
-- A UUID v4 if you don't have a natural deterministic key
-
-## Debugging an error
-
-<Steps>
-  <Step title="Capture the response">
-    Get the full body, including `request_id` and `details`.
-  </Step>
-  <Step title="Check status + code">
-    The code is more specific than the status. `404 resource_not_found` differs from `404 endpoint_not_found` — the second usually means a typo in the URL.
-  </Step>
-  <Step title="Read documentation_url">
-    Every error includes a link to the relevant docs page.
-  </Step>
-  <Step title="Search the dashboard audit log">
-    Your workspace's audit log shows the failed request. Useful for confirming the request actually arrived at Sentia.
-  </Step>
-  <Step title="Open a support ticket">
-    If still stuck: [hello@sentialabs.io](mailto:hello@sentialabs.io) with `[API]` prefix and the `request_id`.
-  </Step>
-</Steps>
+| Route | Idempotency |
+| --- | --- |
+| `POST /api/v1/populations` | `idempotencyKey` **body field** |
+| Agent-native command routes | `idempotency-key` **header** |
+| `POST /api/v1/simulations` | None — dedupe on your side before retrying |
 
 ## Retryable vs. non-retryable
 
 | Status | Retry? |
 | --- | --- |
-| 5xx | Yes — exponential backoff starting 1s, max 60s |
+| 5xx | Yes — exponential backoff from 1s |
 | 429 | Yes — honor `Retry-After` |
-| 408 (timeout) | Yes — same backoff as 5xx |
-| 4xx (other) | No — fix the request first |
+| 402 | After topping up credits |
+| Other 4xx | No — fix the request first |
 
-Idempotency keys make retries safe.
+## Support
+
+Still stuck? Email [hello@sentialabs.io](mailto:hello@sentialabs.io) with `[API]` prefix, the endpoint, timestamp, and full response body.
 
 ## Next
 
@@ -175,6 +140,6 @@ Idempotency keys make retries safe.
     Signature verification and retry behavior.
   </Card>
   <Card title="Authentication" icon="key" href="/api-reference/authentication">
-    Tokens, scopes, and revocation.
+    Keys, scopes, and revocation.
   </Card>
 </CardGroup>

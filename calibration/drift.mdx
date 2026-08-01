@@ -1,135 +1,55 @@
 ---
 title: "Drift"
-description: "What it means when Sentia's predictions systematically diverge from actuals — and how to fix it."
+description: "How Sentia detects systematic divergence between forecasts and reality — and what happens automatically."
 ---
 
-**Drift** is a pattern where actuals systematically diverge from predictions over time. It's the early-warning signal that something in your workspace's simulation accuracy is degrading.
+**Drift** is a pattern where actuals systematically diverge from forecasts over time. Sentia detects it two ways and responds automatically.
 
-## How drift is detected
+## The summary drift check
 
-Sentia uses **CUSUM (cumulative sum)** monitoring on the calibration accuracy series.
+The calibration summary (`GET /api/v1/calibration/summary`) compares average forecast error across your most recent measured decisions against the batch before them. Drift is flagged only when error has grown both **relatively** and by a **meaningful absolute amount** — the relative test catches degradation, the absolute floor keeps trivial wobbles from flagging. With too few measured events, the summary returns recommendations instead of a drift verdict — not enough data to judge.
 
-- After each calibration event, the per-segment error is computed
-- Errors accumulate in a cumulative sum
-- When the cumulative sum exceeds a threshold (configurable; default tuned per workspace), a drift alert fires
+## The cumulative-error detector
 
-CUSUM catches gradual drift that wouldn't trigger any single-event threshold. It's the standard tool for detecting slow shifts in time series.
+Underneath, a cumulative-error detector watches the signed error (`predicted − actual`) after each measurement. Until a minimum number of measurements have accrued, it always reports `stable`.
 
-## Two flavors of drift
+A sustained run of positive errors means **over-predicting**; a sustained run of negative errors means **under-predicting**; otherwise **stable**. The cumulative approach catches slow, consistent bias that no single-event check would notice. There are no severity tiers — the detector reports a direction, nothing more.
 
-### Population drift
+## The automatic response
 
-Your user base evolved. The population is no longer representative.
+You do not manage drift by hand. The **interval scale** correction from [online recalibration](/calibration/overview#5-recalibrate) widens forecast intervals when reality keeps landing outside them and tightens them when forecasts are consistently safe. Sustained drift shows up as the interval-scale correction moving away from neutral.
 
-**Signals:**
+## Real vs. spurious drift
 
-- Population demographic mix shifts > 10% from baseline (Sentia auto-flags)
-- Multiple segments simultaneously drift in the same direction
-- New cohorts in your analytics don't match population segments
+Some drift reflects the world changing, not a model failing:
 
-**Fix:** rebuild the affected populations. Takes < 10 minutes.
+- **You launched in a new region or segment** — the panel no longer represents the audience. Rebuild it.
+- **A major product change reshuffled your user base** — expected; refresh panels to match the new reality.
+- **A competitor shifted user expectations** — your research corpus is stale; refresh it.
 
-### Model drift
+These are the model correctly noticing change. Spurious drift — a run of unlucky launches — is why the detector waits for enough samples and why recalibration updates are sample-size weighted.
 
-The base behavioral priors don't match your user base — but the population mix is fine.
-
-**Signals:**
-
-- One specific segment drifts while others stay accurate
-- Drift correlates with a specific product change (a new persona started using your product)
-- Population validation still passes but calibration accuracy degrades
-
-**Fix:** add or refresh qualitative grounding. Connect new interview sources or expand the existing corpus.
-
-## Drift alerts in the dashboard
-
-When CUSUM threshold is exceeded:
-
-- An amber banner appears on the Calibration dashboard
-- Admins get a Slack notification
-- Affected populations show a "Drift detected" badge
-- The decision detail pages of recent calibrated decisions show context
-
-Drift alerts are advisory — they don't pause anything. You can keep running simulations, but accuracy in affected areas will be degraded until you act.
-
-## The drift response playbook
-
-When you see a drift alert:
+## What to do when drift persists
 
 <Steps>
-  <Step title="Identify scope">
-    Check the Calibration dashboard's segment heatmap. Is drift concentrated in one segment or spread across many?
+  <Step title="Check direction">
+    Over-predicting usually means the panel is more enthusiastic than your users; under-predicting means the opposite.
   </Step>
-  <Step title="Check DPD">
-    The DPD report (Admin → Calibration → DPD) flags demographic bias. If DPD has shifted, your population mix is off.
-  </Step>
-  <Step title="Check population drift">
-    Populations dashboard shows demographic-mix drift per population. Anything > 10%?
-  </Step>
-  <Step title="Decide the action">
-    Based on findings:
-    - Population drift > 10% → **rebuild the population**
-    - DPD shift → **rebuild with broader demographic targeting**
-    - Single segment drifting → **add qualitative grounding for that segment**
-    - Multiple metrics drifting → **full analytics re-sync + population rebuild**
+  <Step title="Refresh grounding">
+    Attach recent research to the affected panels and rebuild.
   </Step>
   <Step title="Re-validate">
-    After action: run the behavioral validation suite on the updated population. Confirm fidelity ≥ 0.7.
-  </Step>
-  <Step title="Re-simulate any in-flight decisions">
-    Pending simulations using the affected population should be re-run.
+    Confirm the rebuilt panel passes validation with **fidelity ≥ 0.7** before relying on new forecasts. See [Validation](/populations/validation).
   </Step>
 </Steps>
-
-## CUSUM thresholds
-
-Default thresholds are tuned to balance false positives vs. miss rate:
-
-| Drift severity | Threshold | Action |
-| --- | --- | --- |
-| **Yellow** | Cumulative error > 0.15 | Advisory; review during next calibration check-in |
-| **Amber** | Cumulative error > 0.25 | Investigate within 1 week |
-| **Red** | Cumulative error > 0.40 | Investigate immediately; pause high-stakes simulations |
-
-Your CSM can adjust thresholds for your workspace.
-
-## Drift prevention
-
-Three habits reduce drift:
-
-1. **Rebuild populations quarterly**, even if no drift is flagged. Takes 10 minutes, prevents stealth degradation.
-2. **Connect a new qualitative source when you launch in a new segment** (new geography, new persona, new pricing tier).
-3. **Mark every ship**. Sparse calibration data makes drift harder to detect early.
-
-## When drift is "real" vs. "spurious"
-
-Some drift signals reflect real product changes, not problems:
-
-- **You launched in a new region** — naturally shifts demographic mix; rebuild and move on
-- **A major product change reshuffled your user base** — expected; rebuild populations to reflect new reality
-- **A competitor disruption changed user expectations** — your qualitative corpus is now outdated; refresh it
-
-These aren't model failures; they're the model correctly noticing that the world changed.
-
-## Drift in audit log
-
-Every drift alert is audit-logged with:
-
-- Trigger timestamp
-- Severity level
-- Affected segments and populations
-- Cumulative error value
-- Recommended action
-
-Useful for retrospectives and quarterly accuracy reviews.
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Accuracy" icon="bullseye" href="/calibration/accuracy">
-    Reading the normalized accuracy dashboard.
+    Reading the hit rate and scatter.
   </Card>
   <Card title="Validation" icon="check-double" href="/populations/validation">
-    Behavioral validation suite for populations after drift fixes.
+    Re-validating panels after a rebuild.
   </Card>
 </CardGroup>

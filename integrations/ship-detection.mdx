@@ -1,171 +1,81 @@
 ---
 title: "Ship detection"
-description: "LaunchDarkly, GitHub, Segment, and Slack — the four ways Sentia detects when you've shipped a feature."
+description: "GitHub, Jira, and Slack — how Sentia detects that a decision actually shipped."
 ---
 
-The calibration loop only fires when Sentia knows a feature has shipped. Four detection paths, ranked by accuracy:
+Closing the loop starts when Sentia knows a feature has shipped: only then can shipped outcomes be tied back to the simulations that predicted them. Three providers carry the **ship** capability, plus a manual path:
 
-| Source | Reliability | Best for |
+| Source | How it detects | Best for |
 | --- | --- | --- |
-| **LaunchDarkly** | Highest | Workspaces using feature flags |
-| **Statsig / Eppo** (via [Experimentation](/integrations/experimentation)) | Highest | A/B-tested launches |
-| **GitHub PR + label** | High | Engineering-led workspaces |
-| **Slack `/shipped`** | Medium (manual) | Any team — fallback |
-| **Dashboard manual** | Medium (manual) | Same |
+| **GitHub** | Merged PRs carrying the Sentia-Decision marker | Engineering-led teams |
+| **Jira** | Issue transitions on linked decisions | Jira-centric delivery processes |
+| **Slack** | Ship-capable channel signals | Teams whose release chatter lives in Slack |
+| **Manual** | Mark a run as shipped via the API or CLI | Backfills and non-software changes |
 
-Connect as many as apply. Sentia de-duplicates ship events.
+Connect as many as apply — Sentia de-duplicates ship events for the same decision.
 
-## LaunchDarkly
-
-The most accurate detection mechanism. Fires automatically when a flag crosses a configurable rollout threshold.
-
-<Steps>
-  <Step title="Get your SDK key + webhook secret">
-    LaunchDarkly → Account settings → Authorization → **Access tokens** → create a token with read scope on flags and projects.
-    
-    Account settings → Webhooks → **Add webhook**. Use the URL Sentia provides; copy the webhook secret.
-  </Step>
-  <Step title="Connect in Sentia">
-    Integrations → LaunchDarkly → **Connect**. Paste:
-    - **SDK key** (for read access to flag state)
-    - **Webhook secret** (for signed webhook verification)
-    - **Project key** (which LD project to watch)
-  </Step>
-  <Step title="Configure rollout threshold">
-    Default: 50% rollout = shipped. Configurable per workspace.
-  </Step>
-  <Step title="Link flags to decisions">
-    In the LaunchDarkly flag description, add: `sentia_decision_id: <uuid>`. Sentia auto-links the flag to the decision.
-  </Step>
-</Steps>
-
-**How it works:** when a flag's rollout crosses the threshold, LaunchDarkly fires a webhook. Sentia verifies the HMAC signature, matches the flag to a decision (via description field linkage or workspace heuristics), and opens the 14-day measurement window.
-
-**Webhook signature:** HMAC-SHA256 with the secret you provided. Sentia rejects unsigned or invalid-signature payloads.
+<Note>
+Ground-truth backfill (importing historical outcomes) is an **Enterprise** capability. See [Billing & usage](/admin/billing-and-usage).
+</Note>
 
 ## GitHub
 
-Detection via merged PRs with specific labels.
+Detection via merged pull requests.
 
 <Steps>
-  <Step title="OAuth via Nango">
-    Integrations → GitHub → **Connect**. Authorize the Sentia GitHub App against your org.
+  <Step title="Authorize the Sentia GitHub App">
+    Integrations → GitHub → **Connect**. The connection uses a GitHub App — authorize it against your org.
   </Step>
   <Step title="Choose repositories">
     Pick which repos to watch. Most workspaces include all product repos.
   </Step>
-  <Step title="Configure the ship label">
-    Default: `shipped`. Configurable per workspace.
-  </Step>
-  <Step title="Link PRs to decisions">
-    PR description should include: `sentia_decision_id: <uuid>` (or use the Sentia GitHub Action to auto-comment the link).
+  <Step title="Mark PRs with the Sentia-Decision marker">
+    Include the **Sentia-Decision** marker referencing your decision in the PR description. When the PR merges, Sentia links the ship event to that decision.
   </Step>
 </Steps>
 
-**Auto-linking:** if no `sentia_decision_id` is present, Sentia tries to auto-link by:
+Unmarked merges are not treated as ship events — the marker is what makes the link explicit and unambiguous.
 
-- Linear/Jira issue key in the PR title or branch name
-- Matching the PR title to recent decision questions (fuzzy match)
+## Jira
 
-If no match, the merge is logged but no calibration triggers.
+If your delivery process runs through Jira, ship signals come from the same OAuth connection described in [Workflow integrations](/integrations/workflow) — no separate setup. Sentia picks up completion transitions on issues linked to decisions.
 
-**Sync cadence:** 15-minute polling of merge events.
+## Slack
 
-## Slack `/shipped`
+Slack carries the ship capability alongside its workflow and qualitative roles. Connect it under Integrations → Slack; ship-relevant signals from connected channels feed the same pipeline as GitHub and Jira events.
 
-Manual fallback for teams without LaunchDarkly or label discipline.
+## Manual
 
-```
-/shipped <decision-id-or-linear-issue-key>
-```
+For teams whose shipping process doesn't touch GitHub, Jira, or Slack — or for non-software changes like pricing or content updates — record the ship yourself:
 
-Examples:
+- **API** — `POST /api/v1/simulations/{id}/ship`
+- **CLI** — bind the shipped outcome to its decision with `sentia bind`
 
-```
-/shipped 7c4e2a-1d8b-4f3c-...
-/shipped ENG-1234
-```
+Manual ship events carry the same weight as any other single-source signal in calibration.
 
-Sentia confirms in-channel and opens the calibration window. Audit-logged with the Slack actor.
+## Data freshness
 
-## Dashboard manual
-
-From any decision detail page in the dashboard, click **Mark as shipped**. Same effect as `/shipped`.
-
-Useful when:
-
-- Your shipping process doesn't involve flags, GitHub labels, or Slack
-- You're back-filling historical decisions to build calibration history
-- You're shipping a non-software change (pricing change in the billing platform, content change in a CMS)
-
-## Segment (CDP)
-
-Segment isn't a ship detection source per se — it's a CDP that feeds Sentia user traits and event schemas. Useful when:
-
-- Your event backbone is Segment, and analytics flows through it
-- You want a unified source of truth across multiple destinations
-
-<Steps>
-  <Step title="Get a Public API key">
-    Segment → Settings → Access Management → **+ Add token**. Scope: **Read**.
-  </Step>
-  <Step title="Connect in Sentia">
-    Integrations → Segment → **Connect**.
-  </Step>
-  <Step title="Configure sources to track">
-    Pick which Segment sources Sentia should ingest user-trait updates from.
-  </Step>
-</Steps>
-
-**Sync cadence:** 24 hours for traits and schemas.
-
-## Ship detection precedence
-
-If multiple sources detect the same ship within 1 hour, Sentia applies precedence:
-
-1. LaunchDarkly (webhook-driven, real-time)
-2. Statsig/Eppo experiment activation
-3. GitHub PR merge with label
-4. Slack `/shipped`
-5. Dashboard manual
-
-Only the first detection counts. The others are logged for audit but don't duplicate the calibration event.
+Ship signals are refreshed at least **daily** — webhook-driven events (a PR merge) arrive faster; polled signals arrive within the daily budget.
 
 ## What happens at ship detection
 
-```
-Ship detected ──▶ Decision state: Shipped
-                  │
-                  ├──▶ 14-day measurement window opens
-                  │
-                  ├──▶ Sentia begins polling actuals from:
-                  │     - Your analytics provider
-                  │     - Your support providers (NPS impact)
-                  │     - Your experimentation platform (if linked)
-                  │
-                  ├──▶ Slack notification to the configured channel
-                  │
-                  └──▶ Audit log entry
-```
+When a ship event lands:
 
-After 14 days, Sentia compares predicted vs. actual and records the calibration grade. See [Calibration](/calibration/overview).
+1. The decision is marked shipped and the measurement window opens
+2. Sentia begins comparing actuals from your connected analytics and experimentation sources against the simulation's predictions
+3. The result feeds your Decision Hit Rate — accuracy that's measured, not asserted
+
+See [Calibration](/calibration/overview).
 
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="LaunchDarkly webhook arrives but doesn't trigger calibration">
-    Likely: no decision linked to the flag. Add `sentia_decision_id: <uuid>` to the flag description in LaunchDarkly. Sentia syncs flag metadata every 30 minutes, so the next webhook after that will trigger correctly.
+  <Accordion title="PR merged but no ship event">
+    Check that the repo is in the configured watch list and the PR description carries the Sentia-Decision marker referencing the right decision.
   </Accordion>
 
-  <Accordion title="GitHub PR merges but no calibration starts">
-    Check:
-    - The PR has the configured ship label
-    - The PR description includes `sentia_decision_id: <uuid>` or the branch/title matches a Linear/Jira issue
-    - The repo is in the configured watch list
-  </Accordion>
-
-  <Accordion title="Want to retroactively calibrate a past shipped decision">
-    From the decision detail page, click **Backfill calibration**. Sentia pulls the relevant 14-day window from your analytics retroactively. Works for ships up to 90 days old.
+  <Accordion title="Two sources detected the same ship">
+    Expected and fine — Sentia de-duplicates; the decision records one ship event.
   </Accordion>
 </AccordionGroup>
 
@@ -173,9 +83,9 @@ After 14 days, Sentia compares predicted vs. actual and records the calibration 
 
 <CardGroup cols={2}>
   <Card title="Calibration" icon="rotate" href="/calibration/overview">
-    What happens during the 14-day measurement window.
+    How shipped outcomes score your predictions.
   </Card>
-  <Card title="Decision lifecycle" icon="diagram-project" href="/decisions/lifecycle">
-    All five states and how transitions work.
+  <Card title="Experimentation" icon="flask" href="/integrations/experimentation">
+    A/B results as the cleanest ground truth.
   </Card>
 </CardGroup>

@@ -1,42 +1,55 @@
 ---
 title: "Introduction"
-description: "Sentia REST API — auth, workspace scoping, rate limits, and the conventions used everywhere."
+description: "The Sentia REST API — base URL, credentials, plan gating, credits, and the conventions used everywhere."
 ---
 
-The Sentia REST API is workspace-scoped, JWT-authenticated, and rate-limited. Use it to programmatically create simulations, manage populations, query results, administer workspaces, or wire Sentia into your internal tooling.
+The Sentia REST API lets you create panels (populations), run simulations, capture URLs, query results, and manage your workspace programmatically. It's the same command layer behind the web app, the `sentia` CLI, and the Sentia MCP server.
 
-## Base URLs
+## Base URL
 
-| Region | URL |
-| --- | --- |
-| **Production (US)** | `https://api.sentialabs.ai` |
-| **Production (EU)** | `https://api.eu.sentialabs.ai` |
+```
+https://api.sentialabs.ai
+```
 
-Use the region matching your workspace residency. Requests to the wrong region's API will fail with a clear error message.
+All documented endpoints live under the `/api/v1` prefix (for example, `POST /api/v1/simulations`), except health probes and the GDPR admin routes, which sit at the root.
+
+## Credentials
+
+Three credential types, one per calling context:
+
+| Credential | Header | Use for |
+| --- | --- | --- |
+| **Session JWT** | `Authorization: Bearer <token>` | The dashboard and interactive sessions. Issued by our identity provider when you sign in. |
+| **API key** | `X-API-Key: sk_live_...` or `sk_test_...` | Machine-to-machine calls — CI, internal tooling, scripts. Create keys in **Settings → Developer → Keys**. |
+| **SDK write key** | `X-Sentia-Write-Key: <key>` | Outcome ingest from the Sentia SDK only. Write-only; can't read data. |
+
+See [Authentication](/api-reference/authentication) for scopes, key management, and rate limits per credential.
+
+<Note>
+REST API access requires **Pro or above** (the `api_read` / `api_write` capabilities). Free workspaces can't call the public REST API. Each successful API-key request debits **1 credit**.
+</Note>
 
 ## Conventions
 
 | | |
 | --- | --- |
-| **Auth** | `Authorization: Bearer <WorkOS-issued JWT>` |
-| **Workspace** | `x-workspace-id: <uuid>` header on all data operations |
 | **Content type** | `application/json` for request and response bodies |
-| **Date format** | ISO 8601 with UTC timezone (`2026-05-25T14:32:17Z`) |
-| **IDs** | UUID v4 unless noted |
-| **Pagination** | `cursor`-based, with `next_cursor` in the response |
-| **Errors** | Standard HTTP status codes + structured JSON error body |
+| **Date format** | ISO 8601 in UTC (`2026-07-31T14:32:17Z`) |
+| **Pagination** | Cursor-based: responses return `data`, `nextCursor`, and `totalCount`; pass `cursor` to fetch the next page |
+| **Errors** | `{"error": {"code", "message", "details?"}}` with SCREAMING_SNAKE codes — see [Errors](/api-reference/errors) |
+| **Workspace** | Derived from your credential — API keys are pinned to one workspace; sessions use your active workspace. There is no workspace header. See [Workspace scoping](/api-reference/workspace-scoping). |
 
 ## Where to start
 
 <CardGroup cols={2}>
   <Card title="Authentication" icon="key" href="/api-reference/authentication">
-    How to get a token, refresh, and revoke.
+    API keys, scopes, SDK write keys, and OAuth for MCP/CLI.
   </Card>
   <Card title="Workspace scoping" icon="building" href="/api-reference/workspace-scoping">
-    Why `x-workspace-id` is required and how multi-workspace access works.
+    How each credential resolves to a workspace.
   </Card>
   <Card title="Rate limits" icon="gauge-high" href="/api-reference/rate-limits">
-    Default limits and how to handle 429s.
+    The three limit layers and how to handle 429s.
   </Card>
   <Card title="Errors" icon="circle-exclamation" href="/api-reference/errors">
     The error envelope, status codes, and common cases.
@@ -53,46 +66,26 @@ Use the region matching your workspace residency. Requests to the wrong region's
     Create, retrieve, and manage simulation runs.
   </Card>
   <Card title="Populations" icon="users" href="/api-reference/endpoint/populations-create">
-    Create populations and run validation.
+    Create panels and run validation.
   </Card>
   <Card title="Captures" icon="image" href="/api-reference/endpoint/captures-url">
-    Capture URLs for simulation input.
+    Capture Live URLs for simulation input.
   </Card>
   <Card title="Integrations" icon="plug" href="/api-reference/endpoint/integrations-list">
-    List connected integrations and their sync state.
+    List connected integrations and their health.
   </Card>
   <Card title="Admin & GDPR" icon="user-shield" href="/api-reference/endpoint/admin-data-deletion">
-    Workspace administration, SCIM, usage, GDPR data deletion / export.
+    Workspace administration, directory sync, GDPR export and erasure.
   </Card>
   <Card title="Health" icon="signal-bars" href="/api-reference/endpoint/health">
     Liveness and readiness probes.
   </Card>
 </CardGroup>
 
-## SDKs
+## OpenAPI spec
 
-The supported interface today is REST + JSON through the documented endpoints and OpenAPI spec. Use any HTTP client in your language of choice.
-
-The OpenAPI 3.1 spec lives at `/api-reference/openapi.yaml` in this docs repo, and is mirrored in production at `https://api.sentialabs.ai/openapi.yaml`.
-
-## API stability
-
-Sentia uses **resource-level versioning**, not a global version. Resources are versioned in their URL path when breaking changes occur (e.g., `/api/v2/simulations`). Non-breaking additions don't bump versions.
-
-We commit to:
-
-- **6-month deprecation window** for any resource version we plan to retire
-- **Migration guides** for breaking changes, with side-by-side examples
-- **No silent breaking changes** to existing resources
-
-## API quotas
-
-See [Rate limits](/api-reference/rate-limits). Defaults:
-
-- 100 requests / minute / workspace (general)
-- 10 simulation creates / minute / workspace
-- 1,000 webhook deliveries / minute / provider
+The generated OpenAPI 3.1 contract for the agent-native API (35 operations) lives at `/api-reference/openapi.json` in this docs repo. Use it to generate typed clients in your language of choice — Sentia doesn't ship language SDKs beyond the outcome-reporting SDK today.
 
 ## Support
 
-API questions: [hello@sentialabs.io](mailto:hello@sentialabs.io) with subject prefix `[API]`. Include the request ID from the `X-Request-Id` response header for fastest resolution.
+API questions: [hello@sentialabs.io](mailto:hello@sentialabs.io) with subject prefix `[API]`. Include the timestamp, endpoint, and response body of the failing request.

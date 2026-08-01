@@ -1,92 +1,54 @@
 ---
-title: "Usage analytics"
-api: "GET /admin/usage"
-description: "Programmatic access to workspace usage data for FinOps and budget tracking."
+title: "Usage & billing"
+api: "GET /api/v1/usage/pages"
+description: "Read usage, entitlements, wallet settings, and billing data; manage auto-recharge and checkout."
 ---
 
-Returns per-period usage data for the workspace. Useful for piping into internal FinOps dashboards, billing systems, or alerting.
+Endpoints for reading workspace usage and entitlements and for managing billing — useful for FinOps dashboards and budget alerts.
 
-## Request
+## Page-friction usage
+
+`GET /api/v1/usage/pages` returns per-page friction metrics from your connected analytics: views, clicks, rage clicks, dead clicks, error clicks, and errors.
 
 ```bash
-curl -X GET 'https://api.sentialabs.ai/admin/usage?startDate=2026-05-01&endDate=2026-05-31&granularity=day' \
-  -H "Authorization: Bearer $SENTIA_TOKEN" \
-  -H "x-workspace-id: $WORKSPACE_ID"
+curl 'https://api.sentialabs.ai/api/v1/usage/pages?windowDays=30&limit=50' \
+  -H "X-API-Key: $SENTIA_API_KEY"
 ```
 
-## Query parameters
-
-| Parameter | Required | Notes |
+| Query param | Range | Default |
 | --- | --- | --- |
-| `startDate` | ✅ | ISO date (`YYYY-MM-DD`) |
-| `endDate` | ✅ | ISO date; inclusive |
-| `granularity` | Optional | `day` (default), `week`, `month` |
-| `breakdown` | Optional | Add a breakdown dimension: `user`, `population`, `mode`, `decisionTag`, `integration` |
+| `windowDays` | 1–365 | 30 |
+| `limit` | 1–200 | 50 |
 
-## Response — 200 OK
+## Entitlements & wallet
 
-```json
-{
-  "workspaceId": "ws_8f9a2b...",
-  "period": {
-    "start": "2026-05-01",
-    "end": "2026-05-31",
-    "granularity": "day"
-  },
-  "totals": {
-    "llmCalls": 478320,
-    "simulationsRun": 142,
-    "populationsBuilt": 6,
-    "capturesCreated": 89,
-    "activeSeats": 24
-  },
-  "allocation": {
-    "llmCallsMonthly": 1000000,
-    "remaining": 521680,
-    "burnRatePerDay": 15430,
-    "projectedEndOfCycle": 956330
-  },
-  "series": [
-    {
-      "date": "2026-05-01",
-      "llmCalls": 12420,
-      "simulationsRun": 4,
-      "populationsBuilt": 0
-    },
-    "..."
-  ],
-  "breakdown": {
-    "byUser": [
-      { "userId": "usr_...", "email": "ada@example.com", "llmCalls": 82340 },
-      "..."
-    ]
-  }
-}
-```
+| Method | Path | Returns |
+| --- | --- | --- |
+| `GET` | `/api/v1/workspace/entitlements` | Your plan's capabilities and limits — check this before calling plan-gated endpoints |
+| `GET` | `/api/v1/workspace/wallet-settings` | Credit balance and wallet configuration |
 
-## Granularity behavior
+## Billing
 
-- `day` — one bucket per UTC day
-- `week` — one bucket per ISO week (Monday start)
-- `month` — one bucket per calendar month
+| Method | Path | Does |
+| --- | --- | --- |
+| `GET` | `/api/v1/billing/transactions` | Credit and payment transaction history |
+| `GET` | `/api/v1/billing/payment-method` | Current payment method (masked) |
+| `PATCH` | `/api/v1/billing/auto-recharge` | Enable/configure automatic credit top-ups |
+| `POST` | `/api/v1/billing/checkout` | Start a plan checkout session |
+| `POST` | `/api/v1/billing/portal` | Open the billing portal |
+| `POST` | `/api/v1/billing/credit-pack` | Purchase a credit pack |
 
-Date ranges are clamped to billing cycle boundaries when relevant.
-
-## Use cases
-
-| Use case | Approach |
-| --- | --- |
-| FinOps dashboard | Daily granularity, `breakdown=user` |
-| Budget alert pipeline | Daily granularity, monitor `burnRatePerDay` |
-| Cost attribution to projects | `breakdown=decisionTag` (requires tagging discipline) |
-| Identify high-consumption populations | `breakdown=population` |
+<Tip>
+Watch `wallet-settings` alongside `transactions` to alert before a run fails with `402 INSUFFICIENT_CREDITS`. Auto-recharge avoids this entirely.
+</Tip>
 
 ## Errors
 
 | Status | Code | Cause |
 | --- | --- | --- |
-| 400 | `invalid_date_range` | `startDate` > `endDate` or range exceeds 366 days |
-| 403 | `role_insufficient` | Requires Owner role for full workspace usage |
+| 400 | `VALIDATION_ERROR` | Query or body out of range |
+| 400 | `BILLING_NOT_CONFIGURED` | Billing action requires a configured payment method |
+| 403 | `FORBIDDEN` | Insufficient role — billing changes need Admin, Owner, or Billing |
 
 ## Next
 

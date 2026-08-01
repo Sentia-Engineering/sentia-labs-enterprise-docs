@@ -1,67 +1,94 @@
 ---
 title: "Integrations overview"
-description: "Figma-first setup, plus enterprise connectors for broader release-loop programs."
+description: "19 providers across seven capabilities — analytics, experimentation, qualitative, documentation, workflow, ship detection, and design."
 ---
 
-The current self-serve onboarding path is **Figma-first**. Connect Figma, build a cohort, and run the first design simulation. Other integrations are available for enterprise programs where Sentia is connected to analytics, workflow, documentation, experimentation, or ship-detection systems.
+Integrations connect Sentia to the tools where your data already lives. Connected sources ground panels in real customer language, feed calibration with real outcomes, and let simulations attach the right context automatically.
 
-## Current first-week integration
+You don't need any integrations to start — upload research directly to the [Resource Library](/resource-library/research-artifacts) and connect sources as your program matures. Plan limits apply: **3** connected integrations on Free, **5** on Pro, unlimited on Studio and Enterprise.
 
-| Provider | Where | Purpose |
+## Capabilities
+
+Every provider declares one or more **capabilities** — this taxonomy is what drives the UI:
+
+| Capability | What it feeds | Providers |
 | --- | --- | --- |
-| **Figma** | Settings -> Integrations | Import frames into the simulation wizard and Design Agent. Post Design Agent summaries back to Figma comments. |
+| **events** | Usage event streams | Amplitude, Mixpanel, PostHog |
+| **metrics** | Metric time series | Amplitude, Mixpanel, PostHog, Databricks (coming soon) |
+| **experiments** | A/B test results for calibration | Statsig, Amplitude, PostHog |
+| **qualitative** | Customer language that grounds agents | Dovetail, Intercom, Zendesk, Zoom, Linear, Jira, Notion, Confluence, GitHub, Slack, Miro, Productboard |
+| **workflow** | Issue/doc context and notifications | Linear, Jira, Slack, GitHub, Notion, Confluence, Miro, Productboard |
+| **ship** | Shipped-decision detection | GitHub, Jira, Slack |
+| **design** | Design file access | Figma, Lovable |
 
-Figma uses a workspace-saved personal access token in the current rollout. Required scopes are `current_user:read`, `file_content:read`, and `file_comments:write`.
+## The full provider list
 
-## Enterprise connector categories
+| Provider | Capabilities | Connection | Status |
+| --- | --- | --- | --- |
+| Amplitude | events, metrics, experiments | OAuth | Operational |
+| Mixpanel | events, metrics | OAuth | Operational |
+| PostHog | events, metrics, experiments | OAuth | Operational |
+| Databricks | metrics | — | Coming soon |
+| Statsig | experiments | API key | Operational |
+| Dovetail | qualitative | API key | Operational |
+| Intercom | qualitative | OAuth | Operational |
+| Zendesk | qualitative | API key | Operational |
+| Zoom | qualitative | OAuth | Operational |
+| Linear | workflow, qualitative | OAuth | Operational |
+| Jira | workflow, ship, qualitative | OAuth | Operational |
+| Notion | qualitative, workflow | OAuth | Operational |
+| Confluence | qualitative, workflow | OAuth | Operational |
+| Miro | qualitative, workflow | OAuth | Operational |
+| Productboard | workflow, qualitative | OAuth | Operational |
+| GitHub | ship, workflow, qualitative | GitHub App | Operational |
+| Slack | workflow, ship, qualitative | OAuth | Operational |
+| Figma | design | Hybrid (token + OAuth) | Operational |
+| Lovable | design | External OAuth | Requires external setup |
 
-These categories may be enabled with your CSM depending on contract, workspace readiness, and rollout stage:
+<Note>
+**Intercom and Zendesk are mutually exclusive** — connect one support source per workspace.
+</Note>
 
-| Category | Providers | Role |
-| --- | --- | --- |
-| **Analytics** | Amplitude, Mixpanel, PostHog | Usage cohorts, funnels, events, and release measurement. |
-| **Qualitative** | Dovetail, Intercom, Zendesk | Interviews, support conversations, tickets, and customer language. |
-| **Workflow** | Linear, Jira, Slack, GitHub | Issue context, handoffs, notifications, and release signals. |
-| **Documentation** | Notion, Confluence | PRDs, design docs, and background context. |
-| **Experimentation** | Statsig, Eppo | A/B test results and calibration evidence. |
-| **Ship detection** | LaunchDarkly, GitHub, Segment | Rollout detection for decision lifecycle workflows. |
+## How credentials work
 
-## What to connect first
+- **OAuth** — most providers connect through OAuth via a secure credential broker. You authorize in the provider's own consent screen; Sentia never sees your password, and token refresh is handled for you.
+- **API key** — Statsig, Dovetail, and Zendesk take a key you paste into Sentia; keys are stored encrypted and workspace-scoped.
+- **Hybrid** — Figma supports both a personal access token and OAuth.
 
-For researchers and designers:
+Connecting and managing integrations requires the **Admin** role. Every connect/disconnect is audit-logged.
 
-1. **Figma** - required for the main design workflow.
-2. **Resource Library uploads** - no external connector required; upload research artifacts directly.
-3. **Documentation or qualitative sources** - useful after the first week if your team wants automatic ingestion.
-4. **Analytics and experimentation** - useful when connecting simulation evidence to shipped outcomes.
+## Data freshness
 
-## Auth and security
+Rather than fixed sync clock times, each capability has a freshness budget — how stale data is allowed to get before a sync is due:
 
-Credentials are stored encrypted and workspace-scoped. Admins should own connection setup and periodically review which integrations are active.
-
-See [Data handling](/security/data-handling) for storage, redaction, and tenant-isolation details.
+| Capability | Freshness |
+| --- | --- |
+| Events | Several times a day |
+| Metrics | Daily |
+| Experiments | Daily |
+| Qualitative | Daily |
+| Ship | Daily |
+| Workflow, design | Webhook/on-demand — no polling budget |
 
 ## Per-category guides
 
-Some category pages describe enterprise connectors that may not be visible in your current self-serve catalog. If a provider is not shown in Settings, ask your CSM before attempting setup.
-
 <CardGroup cols={2}>
-  <Card title="Workflow" icon="bolt" href="/integrations/workflow">
-    Figma, Linear, Jira, Slack, and related workflow context.
-  </Card>
   <Card title="Analytics" icon="chart-mixed" href="/integrations/analytics">
-    Amplitude, Mixpanel, and PostHog for enterprise release loops.
-  </Card>
-  <Card title="Qualitative" icon="microphone" href="/integrations/qualitative">
-    Dovetail, Intercom, and Zendesk for automatic customer-language ingestion.
-  </Card>
-  <Card title="Documentation" icon="file-lines" href="/integrations/documentation">
-    Notion and Confluence context for mature workflows.
+    Amplitude, Mixpanel, PostHog — plus Databricks coming soon.
   </Card>
   <Card title="Experimentation" icon="flask" href="/integrations/experimentation">
-    Statsig and Eppo for calibration programs.
+    Statsig, Amplitude, and PostHog experiment results.
+  </Card>
+  <Card title="Qualitative" icon="microphone" href="/integrations/qualitative">
+    Dovetail, Intercom, Zendesk, Zoom, and more.
+  </Card>
+  <Card title="Documentation" icon="file-lines" href="/integrations/documentation">
+    Notion, Confluence, Miro, Productboard.
+  </Card>
+  <Card title="Workflow" icon="bolt" href="/integrations/workflow">
+    Linear, Jira, Slack, GitHub — plus Figma and Lovable for design.
   </Card>
   <Card title="Ship detection" icon="rocket" href="/integrations/ship-detection">
-    LaunchDarkly, GitHub, and Segment for shipped-decision detection.
+    GitHub, Jira, and Slack for shipped-decision detection.
   </Card>
 </CardGroup>

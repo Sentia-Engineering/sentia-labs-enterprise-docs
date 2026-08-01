@@ -1,56 +1,65 @@
 ---
 title: "Members & roles"
-description: "Owner / Admin / Operator / Viewer — what each role can do."
+description: "The six workspace roles — Owner, Admin, Operator, Viewer, Billing, Guest — and what each can do."
 ---
 
-Sentia uses four roles, enforced at the API middleware. Every mutation is audit-logged with actor, role, target, and timestamp.
+Sentia uses **six workspace roles**, enforced on every API request. Every membership change is audit-logged with actor, target, and timestamp.
 
-## The four roles
+## The six roles
 
 | Role | Who typically holds it | What they can do |
 | --- | --- | --- |
-| **Owner** | Workspace founders, leadership | Full admin: settings, billing, integrations, SSO, data deletion, team. Cannot be removed except by another owner. |
-| **Admin** | Research/design ops, IT, security | Manages members, integrations, populations, simulations, design system context, and workspace settings. |
-| **Operator** | UX researchers, designers, PM partners | Creates Design Agent projects, runs simulations, builds populations, uploads research, and saves reports. Most active teammates land here. |
-| **Viewer** | Execs, observers, external stakeholders | Read-only. Sees simulations, results, populations. Cannot run simulations or modify config. |
+| **Owner** | Workspace founders, leadership | Everything. Full admin plus ownership transfer. Cannot be removed except by another Owner. |
+| **Admin** | Ops, IT, security | Manages members, integrations, workspace settings, billing, audit export, and GDPR erasure/export. |
+| **Operator** | Researchers, designers, PMs | Runs simulations, builds panels, uploads research, saves reports, reads the audit log. Most active teammates land here. |
+| **Viewer** | Execs, observers, stakeholders | Read-only. Sees simulations, results, and panels. |
+| **Billing** | Finance | Same read access as Viewer, plus billing: plan changes, credit packs, auto-recharge, invoices. |
+| **Guest** | External collaborators | Below Viewer. Gets access to specific resources that are shared with them, not the whole workspace. |
 
-Roles can change. Demoting or promoting is immediate and audit-logged.
+Roles form a strict hierarchy for permission checks:
+
+```
+Owner > Admin > Operator > Viewer = Billing > Guest
+```
+
+Billing sits beside Viewer for read access — its extra power comes from billing-specific checks, not from rank.
 
 ## Capability matrix
 
-| Capability | Owner | Admin | Operator | Viewer |
-| --- | --- | --- | --- | --- |
-| View simulations & results | ✅ | ✅ | ✅ | ✅ |
-| Run simulations | ✅ | ✅ | ✅ | ❌ |
-| Build / edit populations | ✅ | ✅ | ✅ | ❌ |
-| Use Design Agent | ✅ | ✅ | ✅ | ❌ |
-| Upload research artifacts | ✅ | ✅ | ✅ | ❌ |
-| Save reports | ✅ | ✅ | ✅ | ❌ |
-| Connect integrations | ✅ | ✅ | ❌ | ❌ |
-| Manage workspace integrations | ✅ | ✅ | ❌ | ❌ |
-| Manage trigger configurations | ✅ | ✅ | ❌ | ❌ |
-| View audit log | ✅ | ✅ | ❌ | ❌ |
-| Invite & remove members | ✅ | ✅ | ❌ | ❌ |
-| Change member roles | ✅ | ✅ | ❌ | ❌ |
-| Workspace settings | ✅ | ✅ | ❌ | ❌ |
-| Billing & usage | ✅ | ❌ | ❌ | ❌ |
-| SSO/SCIM configuration | ✅ | ❌ | ❌ | ❌ |
-| GDPR data deletion / export | ✅ | ❌ | ❌ | ❌ |
-| Archive workspace | ✅ | ❌ | ❌ | ❌ |
+| Capability | Owner | Admin | Operator | Viewer | Billing | Guest |
+| --- | --- | --- | --- | --- | --- | --- |
+| View simulations & results | ✅ | ✅ | ✅ | ✅ | ✅ | Shared resources only |
+| Run simulations, build panels, upload research | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| View audit log | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Export audit log (Enterprise plan) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Connect & manage integrations | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Invite/remove members, change roles | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Workspace settings | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Billing: plan, credit packs, auto-recharge | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
+| GDPR erasure & data export | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Delete workspace | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+
+<Note>
+Billing is available to **Owner, Admin, and Billing** — a dedicated Billing seat lets finance manage the subscription without seeing anything sensitive beyond read access. GDPR operations and audit export require **Admin** or Owner.
+</Note>
+
+## Resource-level sharing
+
+Workspace roles aren't the only permission layer. Sentia also supports **per-resource permissions** (relationship-based access control): individual simulations, journeys, panels, integrations, agent sources, research runs, and agent decisions can carry their own owner/editor/viewer grants.
+
+This is what makes the **Guest** role useful — a guest holds no workspace-wide access and sees only the resources shared with them.
 
 ## How roles get assigned
 
-Three ways:
-
 | Path | When |
 | --- | --- |
-| **Manual invite** | Admin assigns when sending the invite. See [Invite your team](/onboarding/invite-team). |
-| **SCIM** | Mapped from your IdP's group/role attributes. See [SSO & SCIM](/admin/sso-scim). |
-| **API** (super-admin only) | Programmatic provisioning via SCIM API. See [API reference](/api-reference/endpoint/admin-scim). |
-
-The recommended pattern at scale: **SCIM with IdP group mapping**. Your IdP becomes the source of truth.
+| **Manual invite** | The inviter picks any of the six roles when sending the invite. |
+| **SCIM** | Mapped from your IdP's groups (Enterprise). See [SSO & SCIM](/admin/sso-scim). |
+| **API** | Programmatic member management via the members and invitations endpoints. |
 
 ### SCIM role mapping
+
+On Enterprise plans with directory sync, IdP groups map to all six roles:
 
 | IdP group | Sentia role |
 | --- | --- |
@@ -58,72 +67,38 @@ The recommended pattern at scale: **SCIM with IdP group mapping**. Your IdP beco
 | `sentia-admins` | Admin |
 | `sentia-operators` | Operator |
 | `sentia-viewers` | Viewer |
+| `sentia-billing` | Billing |
+| `sentia-guests` | Guest |
 
-Group names are configurable per workspace. Default to the convention above for simplicity.
+Group names are configurable. Adding a user to a group only ever escalates their role; when a user is removed from a group, Sentia re-derives their role from the groups they still belong to.
 
-## Role transitions
+## Seats by plan
 
-| Transition | Who can do it |
+| Plan | Seats |
 | --- | --- |
-| Operator → Admin | Admin or Owner |
-| Admin → Owner | Owner |
-| Owner → Admin | Another Owner (cannot self-demote if last Owner) |
-| Any → Viewer (demotion) | Admin or Owner |
-| Remove member | Admin or Owner (cannot remove the last Owner) |
-
-Transitions are immediate; the affected user sees their new permissions next sign-in (or immediately if active).
-
-## Guest seats
-
-For external collaborators (agency partners, consultants, contract designers):
-
-- Request **Guest** seats from your CSM
-- Guests are scoped to specific projects, reports, or workspace areas you grant
-- Guests can't see workspace-wide settings, billing, or other populations
-- Guests auto-expire after 90 days unless renewed
-
-Guests don't count against your standard contract seat allocation; they're billed separately at a lower rate.
-
-## Service accounts
-
-For programmatic API access from CI, internal tooling, or scripts:
-
-- Create a **Service account** in Admin → API keys
-- Service accounts have their own role (typically Operator or Viewer)
-- They authenticate with workspace-scoped API keys, not SSO
-- All actions are audit-logged with the service account name
-
-See [API authentication](/api-reference/authentication).
+| Free | 1 |
+| Pro | 2 |
+| Studio | 5 |
+| Enterprise | Unlimited |
 
 ## Removing members
 
 When a member is removed (manually or via SCIM deprovisioning):
 
 - They lose access immediately
-- Their session is terminated
-- Their owned resources (populations they built, simulations they ran) remain in the workspace
-- Their name is preserved in audit logs (you can't audit if names disappear)
+- Their created resources (panels, simulations, reports) remain in the workspace
+- Audit-log entries they generated are preserved
+- If the removed member was the last Owner, ownership transfers automatically before removal — see [SSO & SCIM](/admin/sso-scim)
 
-Removal is reversible by re-inviting; they pick up where they left off.
-
-## Auditing role changes
-
-Every role change is audit-logged. Admin → Audit log shows:
-
-- Who changed whose role
-- From what to what
-- When
-- Whether via manual UI, SCIM, or API
-
-See [Audit log](/admin/audit-log).
+Removal is reversible by re-inviting.
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="SSO & SCIM" icon="key" href="/admin/sso-scim">
-    Auto-provisioning from your IdP.
+    Enterprise auto-provisioning from your IdP.
   </Card>
   <Card title="Billing & usage" icon="receipt" href="/admin/billing-and-usage">
-    Contract allocation, seat tracking, simulation usage.
+    Plans, credits, and who can manage them.
   </Card>
 </CardGroup>

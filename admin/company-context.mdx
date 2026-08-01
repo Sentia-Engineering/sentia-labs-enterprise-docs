@@ -1,0 +1,66 @@
+---
+title: "Company context"
+description: "Teach Sentia who you are, what you sell, and who you sell to — it grounds every simulation and panel."
+---
+
+Company context is the workspace-level description of your business that Sentia injects into every simulation and panel build. Agents that know what you sell, who buys it, and how you talk produce sharper, more believable reactions than agents reasoning about a generic product.
+
+Set it up early — it's one of the highest-leverage five minutes in onboarding. Admins manage it at **Settings → Company**.
+
+## What you can set
+
+| Field | What it does |
+| --- | --- |
+| **Company name** | How agents refer to you |
+| **Website** | Your primary domain; also the source for website ingest |
+| **What you sell** | One-line description of the product or service |
+| **Who you sell to** | Your audience — segments, roles, markets |
+| **Products** | Individual products or lines, so scenarios can reference the right one |
+| **How you charge** | Pricing model context (subscriptions, usage, one-time) |
+| **Competitors** | Who agents should treat as your alternatives |
+| **Voice** | Tone and vocabulary guidance for generated language |
+| **Never mention** | A do-not-mention list — terms, claims, or competitors Sentia must keep out of generated content |
+
+Every field is optional, but the more you fill in, the better grounded your simulations are.
+
+## Website ingest
+
+Instead of typing everything by hand, point Sentia at your website and let it draft the context for you:
+
+<Steps>
+  <Step title="Enter your website and start the ingest">
+    From Settings → Company, run the ingest against your domain. It costs **25 credits**.
+  </Step>
+  <Step title="Sentia maps, crawls, extracts, and distills">
+    The ingest maps your site, crawls a capped set of pages, extracts the relevant content, and distills it into draft context fields.
+  </Step>
+  <Step title="Review and edit">
+    Treat the draft as a starting point — correct anything the site over- or under-states, then save.
+  </Step>
+</Steps>
+
+## How it's used
+
+Once saved, company context grounds:
+
+- **Simulations** — agents evaluate scenarios as reactions to *your* product, pricing, and competitive set
+- **Panels** — panel synthesis uses your audience description to shape who the agents are
+
+The **Never mention** list is enforced across generated content, which matters for legal-sensitive claims and competitor references.
+
+## Governance
+
+- Give ownership to someone who knows positioning — usually product marketing or a founder.
+- Update it when positioning, pricing, or the competitive set materially changes; stale context quietly degrades simulation quality.
+- Re-run the website ingest after a major site refresh rather than patching by hand.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Build a panel" icon="users-gear" href="/populations/build">
+    Compose the audience your context describes.
+  </Card>
+  <Card title="Billing & usage" icon="receipt" href="/admin/billing-and-usage">
+    What ingest and simulations cost in credits.
+  </Card>
+</CardGroup>

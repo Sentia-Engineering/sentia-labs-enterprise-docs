@@ -1,9 +1,13 @@
 ---
 title: "Simulation schedules"
-description: "Re-run important simulation templates on a cadence."
+description: "Re-run important simulation templates on a cadence. Available on Studio and Enterprise."
 ---
 
-Simulation schedules are for recurring checks: a template run is cloned on a cron schedule so your team can monitor whether a design or audience reaction is changing over time.
+Simulation schedules are for recurring checks: a template run is cloned on a cron schedule so your team can monitor whether an audience reaction is changing over time.
+
+<Note>
+Schedules are a **Studio and Enterprise** capability. See [Billing & usage](/admin/billing-and-usage) for what each plan unlocks.
+</Note>
 
 ## Good uses
 
@@ -12,30 +16,42 @@ Simulation schedules are for recurring checks: a template run is cloned on a cro
 - Post-release follow-up on a high-risk flow.
 - Regression-style checks after frequent design changes.
 
-Avoid schedules for one-off design comparisons or early exploration. Manual runs are clearer until the question is stable.
+Avoid schedules for one-off comparisons or early exploration. Manual runs are clearer until the question is stable.
 
 ## How schedules work
 
 <Steps>
   <Step title="Start from a completed or reusable simulation">
-    Use a run whose scenario, population, and configuration are worth repeating.
+    Use a run whose scenario, panel, and configuration are worth repeating. This becomes the schedule's template.
   </Step>
   <Step title="Create a schedule">
-    Configure cadence in **Settings -> Simulation schedules** or from a report action when available.
+    Configure cadence in **Settings → Simulation schedules**. Each schedule takes:
+    - **Cron expression** — standard cron, 5 or 6 fields
+    - **Timezone** — any IANA timezone; defaults to UTC
+    - **Run name prefix** — so generated runs are easy to spot
+    - **Active** — pause and resume without deleting
   </Step>
   <Step title="Review generated runs">
-    Each scheduled execution creates a fresh simulation with the same template inputs.
+    Each tick creates a fresh simulation from the template's scenario and panel, linked back to the template so you can compare runs over time.
   </Step>
   <Step title="Pause, resume, run now, or delete">
-    Admins can manage schedules as research priorities change.
+    Manage schedules as research priorities change.
   </Step>
 </Steps>
+
+<Warning>
+A template simulation can't be deleted while a schedule still references it — delete the schedule first.
+</Warning>
+
+## Scheduled runs cost credits
+
+Every scheduled execution is a normal simulation and spends credits like one. Check the template's **Estimated credits** and multiply by your cadence before committing to a weekly deep run. See [Billing & usage](/admin/billing-and-usage).
 
 ## Governance
 
 - Use clear names that include audience and study question.
 - Review schedule value monthly.
-- Save only the reports that matter; scheduled runs can produce noise if every output is treated as final evidence.
+- Save only the reports that matter; scheduled runs produce noise if every output is treated as final evidence.
 
 ## Next
 

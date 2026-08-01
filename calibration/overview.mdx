@@ -1,130 +1,92 @@
 ---
 title: "Calibration overview"
-description: "The flywheel that makes Sentia more accurate every time you ship. Predicted vs. actual, per segment, automatically."
+description: "The flywheel behind Decision Hit Rate: forecast, ship, measure real outcomes, score, and recalibrate."
 ---
 
-Sentia's accuracy isn't fixed at signup — it improves every time you ship a feature. **Calibration** is the loop that compares simulation predictions to real-world outcomes, then adjusts future predictions per segment.
+Sentia's accuracy is **measured, not asserted**. The headline number is **Decision Hit Rate**: across shipped decisions that had a forecast and enough real data, how often reality landed inside the forecast. Calibration is the loop that produces it.
 
-```
-1. Run simulation predicting feature impact
-2. Ship the feature
-3. Detect ship (LaunchDarkly / GitHub / Slack)
-4. 14-day measurement window
-5. Compare predicted vs. actual metrics
-6. Bayesian model updates per-segment correction factors
-7. Next simulation in this area is more accurate
+```text
+1. Forecast   — a simulation predicts a metric, with a bound decision
+2. Ship       — the change ships; ship detection notices
+3. Measure    — the SDK measures the real outcome
+4. Score      — was reality inside the forecast interval?
+5. Recalibrate — future forecasts adjust automatically
 ```
 
-This page is the conceptual overview. See [Ship detection](/calibration/ship-detection), [Accuracy](/calibration/accuracy), and [Drift](/calibration/drift) for operational detail.
+## 1. Forecast
 
-## Why calibration exists
+A simulation with a bound business metric (decision key, success metric, threshold, predicted rate bounds) is a forecast. See [bind a business metric](/simulations/wizard#bind-a-business-metric).
 
-Pure simulation has two failure modes:
+## 2. Ship
 
-1. **Systematic bias** — agents reason in ways that consistently over- or under-predict certain segments
-2. **Drift** — your users evolve and the model doesn't keep up
+Ship events arrive from seven sources — GitHub, Linear, Jira, Productboard, Statsig, a Slack command, or manual marking. See [Ship detection](/calibration/ship-detection).
 
-Calibration addresses both. It's not a quality-control afterthought; it's the mechanism by which Sentia gets sharper for *your* workspace specifically.
+## 3. Measure
 
-## What gets calibrated
+Real outcomes come from the Sentia SDK, which observes actual user behavior:
 
-For each shipped decision, Sentia compares:
+- **Rate = converted users / exposed users**, with **first-exposure attribution** — each user counts from the first time they saw the change.
+- Uncertainty is expressed as a **confidence interval**.
+- A hard gate applies: **at least 100 exposed users and 25 conversions**. Below it, we show nothing — not a guess.
+- The verdict compares the confidence interval to your success bar: **cleared**, **below**, or **inconclusive**.
 
-| Predicted | Actual source |
+Each measurement moves through a tracked pipeline from awaiting ship, through collection, to a recorded comparison, and the resulting comparison carries a status: `pending`, `measuring`, `recorded`, `validated`, `superseded`, or `failed`.
+
+## 4. Score
+
+A **hit** means reality landed inside the forecast interval. Hit rate is the customer-facing headline. Behind it, Sentia also tracks standard forecast-quality scores, including a **dispersion check** — does the simulated spread match the real spread? — which catches a known LLM failure mode: the right mean with half the variance (Bisbee 2024).
+
+Ground-truth quality is weighted: A/B test results (Statsig experiments) count **3×**; observational and manual sources count 1×.
+
+## 5. Recalibrate
+
+Recalibration is **online and automatic** — an online recalibration process adjusts bias and interval width as real outcomes accrue. Two corrections apply per workspace:
+
+| Correction | What it fixes |
 | --- | --- |
-| Choice distribution (adopt %, churn %, upgrade %) | Your analytics cohorts, segmented |
-| Per-segment NPS delta | Support provider NPS scores |
-| Adoption curve over 12 months | Analytics retention + feature-usage curves |
-| Top objections | Support tickets + interview transcripts post-ship |
-| Confidence vs. accuracy | The simulation's own confidence score, compared to whether it was right |
+| **Bias offset** | Systematic over- or under-prediction. |
+| **Interval scale** | Intervals that are too narrow or too wide. |
 
-Each of these produces a per-segment delta. Bayesian updating turns those deltas into correction factors.
+Both start at identity: **at cold start, no correction is applied**. Updates are sample-size weighted, so a small launch nudges the corrections less than a large one.
 
-## The 14-day measurement window
+## Confidence in the numbers
 
-Why 14 days?
-
-- **< 7 days:** too much launch-day noise (curiosity clicks, novelty effects)
-- **14 days:** captures both initial reaction *and* the early adoption arc
-- **> 30 days:** introduces too many confounders (other launches, seasonality, market shifts)
-
-The 14-day window starts when ship detection fires. Sentia polls actuals daily during the window. On day 14, it computes the predicted-vs-actual delta and records the calibration event.
-
-## Per-segment correction factors
-
-The Bayesian update model produces correction factors per segment:
-
-```
-Segment                  Predicted    Actual    Correction
-─────────────────────────────────────────────────────────────
-Innovators (Pro)         72% adopt    78%       +1.08×
-Early Adopters (Pro)     65% adopt    63%       0.97×
-Early Majority (Free)    42% adopt    36%       0.86×
-Laggards (Free)          18% adopt    9%        0.50× ⚠
-```
-
-Future simulations apply these factors to predictions for matching segments. The Laggards (Free) factor in the example would caution future predictions about that segment — Sentia knows it's previously over-predicted.
-
-## Confidence in corrections
-
-Correction factors aren't fully applied after one event. Bayesian updating accumulates:
-
-| Events recorded | Confidence | Correction strength |
-| --- | --- | --- |
-| 0–4 | LOW | Factors not applied; baseline predictions only |
-| 5–19 | MEDIUM | 50% of computed correction applied |
-| 20+ | HIGH | Full correction applied |
-
-This prevents one anomalous launch from skewing your workspace's prediction model.
-
-## Ground truth weighting
-
-Different actual-source quality gets different weight:
-
-| Source | Weight |
+| Tier | Measured events |
 | --- | --- |
-| **A/B test results** (Statsig / Eppo) | 3× |
-| **Observational analytics** (cohort metric changes) | 1× |
-| **Support NPS shifts** | 1× |
-| **Qualitative pattern shifts** (verbatim themes) | 0.5× |
+| HIGH | ≥ 30 |
+| MEDIUM | ≥ 10 |
+| LOW | fewer |
 
-If you run A/B tests, your calibration accuracy improves ~3× faster than relying on observational signals alone. See [Experimentation integrations](/integrations/experimentation).
+## Where to see it
 
-## Where to view calibration
-
-| Location | What you see |
+| Surface | What you see |
 | --- | --- |
-| **Calibration dashboard** (`/calibration`) | Line chart of normalized accuracy over time, segment heatmap, correction-factor table |
-| **Decision detail page** | Per-decision predicted-vs-actual for any decision in Validated state |
-| **Calibration-enabled reports** | Real-time chart of actuals streaming in during the measurement window where enabled |
-| **Admin → Usage** | Calibration event count, latest accuracy score |
+| **Dashboard** (`/dashboard`) | The Decision Hit Rate card with a predicted-vs-actual scatter. |
+| **Insights → Track record** (`/insights`) | The full track record. **Enterprise.** |
+| **Panel detail** (`/populations/[id]`) | Per-panel prediction accuracy. |
 
-## What makes calibration accurate
+If nothing is connected yet, the card shows "Connect the SDK" — real outcomes require it. Head to Settings → Developer to install it.
 
-Three levers:
+<Note>
+Calibration reads require **Studio and above**; the full calibration surface is **Enterprise**.
+</Note>
 
-1. **Connect ship detection.** Without it, no calibration happens.
-2. **Connect experimentation if you A/B test.** 3× weighting.
-3. **Ship consistently and mark consistently.** Sporadic data produces sporadic improvements.
+## What calibration cannot do
 
-Workspaces that mark every meaningful ship hit > 0.85 normalized accuracy within ~30 calibration events (typically 2–3 months of normal product velocity).
-
-## Calibration doesn't work for
-
-- **Pure design changes with no behavior implications** (logo tweaks, color changes) — no measurable outcome to calibrate against
-- **Decisions that get reverted in < 14 days** — measurement window incomplete; the decision is logged but no correction is recorded
-- **Shipped changes outside your connected analytics** — Sentia needs to see the metric movement
+- Pure visual changes with no behavioral metric produce nothing to score.
+- Decisions without a bound metric are never measured.
+- Changes invisible to the SDK cannot be attributed.
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Ship detection" icon="rocket" href="/calibration/ship-detection">
-    The four sources that open the measurement window.
+    The seven sources that open the measurement window.
   </Card>
   <Card title="Accuracy" icon="bullseye" href="/calibration/accuracy">
-    Reading the dashboard and interpreting normalized accuracy.
+    Reading hit rate, the scatter, and the model card.
   </Card>
   <Card title="Drift" icon="wave-square" href="/calibration/drift">
-    What to do when predictions systematically diverge.
+    How systematic divergence is detected and corrected.
   </Card>
 </CardGroup>

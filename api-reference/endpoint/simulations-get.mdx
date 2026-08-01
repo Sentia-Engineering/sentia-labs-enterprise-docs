@@ -1,112 +1,79 @@
 ---
 title: "Get simulation"
-api: "GET /api/simulations/{simulationId}"
-description: "Get current status, partial results, or final results of a simulation."
+api: "GET /api/v1/simulations/{simulationId}"
+description: "Get the current state of a simulation, list runs with cursor pagination, and reach the results sub-routes."
 ---
 
-Returns the current state of a simulation. Use for polling, status display, or fetching final results.
+Returns the current state of a simulation. Use for polling, status display, or navigating to results.
+
+**Auth:** any workspace member or an API key with `simulations:read`.
 
 ## Request
 
 ```bash
-curl -X GET https://api.sentialabs.ai/api/simulations/sim_8f9a2b... \
-  -H "Authorization: Bearer $SENTIA_TOKEN" \
-  -H "x-workspace-id: $WORKSPACE_ID"
+curl https://api.sentialabs.ai/api/v1/simulations/<simulationId> \
+  -H "X-API-Key: $SENTIA_API_KEY"
 ```
-
-## Path parameters
-
-| Parameter | Type | Notes |
-| --- | --- | --- |
-| `simulationId` | UUID | The simulation to retrieve |
 
 ## Response — 200 OK
 
-While running:
-
 ```json
 {
-  "id": "sim_8f9a2b...",
-  "status": "running",
-  "createdAt": "2026-05-25T14:32:17Z",
-  "startedAt": "2026-05-25T14:32:19Z",
-  "config": { "...": "..." },
-  "progress": {
-    "agentsCompleted": 850,
-    "agentsTotal": 2000,
-    "wavesCompleted": 3,
-    "currentDistribution": {
-      "adopt": 0.61,
-      "reject": 0.23,
-      "upgrade": 0.16
-    },
-    "convergenceScore": 0.87
-  }
-}
-```
-
-After completion:
-
-```json
-{
-  "id": "sim_8f9a2b...",
+  "id": "...",
+  "name": "Shorter free trial",
+  "scenarioType": "ab_preference",
+  "scenarioConfig": { "...": "..." },
   "status": "completed",
-  "createdAt": "2026-05-25T14:32:17Z",
-  "startedAt": "2026-05-25T14:32:19Z",
-  "completedAt": "2026-05-25T14:47:38Z",
-  "config": { "...": "..." },
-  "finalDistribution": {
-    "adopt": 0.62,
-    "reject": 0.22,
-    "upgrade": 0.16
-  },
-  "confidenceScore": 0.87,
-  "convergenceScore": 0.96,
-  "npsPredicted": -4,
-  "agentsRun": 1800,
-  "wavesRun": 6,
-  "results": {
-    "segmentBreakdownUrl": "https://api.sentialabs.ai/api/simulations/sim_.../results/segments",
-    "objectionsUrl": "...",
-    "agentsUrl": "...",
-    "transcriptsUrl": "...",
-    "cascadeUrl": "...",
-    "calibrationUrl": "..."
-  },
-  "metadata": {
-    "providerUsed": "anthropic",
-    "usedFallback": false,
-    "llmCallsActual": 5430
-  }
+  "agentCountTarget": 50,
+  "agentCountActual": 50,
+  "convergenceValue": 0.96,
+  "segmentAxis": "occupation",
+  "concernThemes": ["setup time", "billing surprise"],
+  "headlineResult": { "...": "..." },
+  "decisionKey": "dk_...",
+  "successMetricKey": "trial_to_paid",
+  "successThreshold": 0.12,
+  "population": { "id": "...", "name": "First-time enterprise admins" }
 }
 ```
 
-## Polling guidance
+`status` is one of `pending`, `running`, `converging`, `completed`, `failed`, `cancelled`. Poll every few seconds while non-terminal, or use the SSE stream / webhooks instead.
 
-For real-time UI: poll every 5 seconds while `status` is `queued`, `running`, or `converging`. Stop polling on terminal states (`completed`, `failed`, `cancelled`).
+## Listing simulations
 
-Better: subscribe to webhooks instead of polling. See [Webhooks](/api-reference/webhooks).
+`GET /api/v1/simulations` returns `{ data, nextCursor, totalCount }`. Filters: `status`, `limit`, `cursor`, `projectId`, `tags`, `populationId`.
 
-## Fetching sub-results
+```bash
+curl 'https://api.sentialabs.ai/api/v1/simulations?status=running&limit=25' \
+  -H "X-API-Key: $SENTIA_API_KEY"
+```
 
-The `results.*Url` fields point to result-specific endpoints. Each follows the same auth pattern. Some return paginated data:
+## Sub-routes
 
-| Result | Format | Pagination |
-| --- | --- | --- |
-| `segmentBreakdown` | JSON | Single response |
-| `objections` | JSON | Single response |
-| `agents` | JSON array | Cursor-paginated (default 100/page) |
-| `transcripts` | JSON | Per-agent fetch |
-| `cascade` | JSON | Single response |
-| `calibration` | JSON | Updates over the 14-day window |
+All under `/api/v1/simulations/:id`:
+
+| Route | Returns |
+| --- | --- |
+| `/results` | The full results payload |
+| `/stream` | Live progress (SSE) |
+| `/events` | Run event log |
+| `/objections` | Agent objections |
+| `/screenshots` | Captured stimulus screenshots |
+| `/walkthroughs`, `/walkthrough-flow` | Website-task walkthroughs |
+| `/trait-correlations` | Trait–outcome correlations |
+| `/report-blocks` | Report content blocks |
+| `/integration-context` | Grounding context used for the run |
+| `/actual-outcome`, `/predictions` | Outcome binding and predictions |
+| `/queries/*` | 11 read queries: `agent-voice`, `cohort-predictions`, `concern-quotes`, `list-agents`, `recommendations`, `report-details`, `scenario-artifact`, `segment-breakdown`, `sus-breakdown`, `trait-correlations`, `wave-timeline` |
+
+Actions: `POST /:id/cancel`, `/:id/rerun`, `/:id/ship`, `/:id/push-to-jira`, `/:id/push-to-linear`. Compare runs with `GET /api/v1/simulations/compare`.
 
 ## Errors
 
 | Status | Code | Cause |
 | --- | --- | --- |
-| 401 | `invalid_token` | Token missing or invalid |
-| 403 | `workspace_access_denied` | Token doesn't grant access to this workspace |
-| 404 | `resource_not_found` | Simulation ID doesn't exist or isn't in this workspace |
+| 403 | `FORBIDDEN` | API key missing `simulations:read` |
+| 404 | `NOT_FOUND` | Simulation doesn't exist in this workspace |
 
 ## Next
 

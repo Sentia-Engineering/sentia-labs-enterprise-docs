@@ -1,162 +1,80 @@
 ---
 title: "GDPR"
-description: "Right to erasure, right to portability, EU data residency, and how to action requests."
+description: "Right to erasure and portability: cascading deletion, the append-only erasure log, and twin-level erasure."
 ---
 
-Sentia is built for GDPR compliance from the data model up. This page covers the operational specifics: how to issue a deletion or export request, what gets affected, and the SLAs.
+Sentia is built for GDPR compliance from the data model up. This page covers the operational specifics: how to issue a deletion or export request and what happens when you do.
 
 ## Rights Sentia supports
 
-| Right | Mechanism | SLA |
-| --- | --- | --- |
-| **Right to access** | Data export via dashboard or API | Within 30 days |
-| **Right to portability** | Same — export in machine-readable JSON/CSV | Within 30 days |
-| **Right to erasure** | Data deletion via dashboard or API | Within 30 days; deletion completes within 7 days under normal circumstances |
-| **Right to rectification** | Update via dashboard | Immediate |
-| **Right to object** | Opt out of specific processing | Immediate via Settings |
-| **Right not to be subject to automated decision-making** | Simulation results are advisory; humans make decisions | Always |
+| Right | Mechanism |
+| --- | --- |
+| **Right to access / portability** | Workspace data export — machine-readable, Admin-initiated |
+| **Right to erasure** | Immediate, cascading workspace deletion; subject-level twin erasure |
+| **Right to rectification** | Update via dashboard |
+| **Right not to be subject to automated decision-making** | Simulation results are advisory; humans make decisions |
 
-## EU data residency
+All GDPR operations require the **Admin** role (or Owner), are workspace-scoped, and are audited.
 
-EU-region workspaces operate at `eu.sentialabs.ai`:
+## Right to erasure
 
-- Application services in eu-west-1
-- PostgreSQL Aurora in eu-west-1 with cross-AZ replication; cross-region replica in eu-central-1
-- MongoDB Atlas in eu-west-1
-- Pinecone in eu-west-1
-- S3 buckets in eu-west-1
-- LLM traffic routed to EU-resident endpoints (Anthropic EU, Vertex AI EU)
-- Sub-processors honor EU residency — see [Sub-processors](/security/sub-processors)
+### Workspace-level erasure
 
-EU-region workspaces never route data through US regions, including for fallback LLM calls.
-
-## Right to erasure (data deletion)
-
-Two flavors:
-
-### Workspace-level deletion
-
-Deletes the entire workspace and all associated data.
+Deletes the entire workspace and all associated data, immediately.
 
 **How:**
 
-- Dashboard: Owner → Settings → Workspace → **Delete workspace** (requires typing "DELETE ALL DATA")
-- API: `DELETE /admin/data-deletion-request` with `confirmation: "DELETE ALL DATA"` (Owner role required)
+- Dashboard: Settings → **Delete workspace** (requires typing `DELETE ALL DATA`)
+- API: the data-deletion endpoint with `confirmation: "DELETE ALL DATA"` — Admin role required
 
-**What's deleted:**
+Erasure cascades across **every** data store — the primary database, the vector index, object storage, caches, and document stores — and the cascade is ordered so a failed or retried deletion is always safe.
 
-- PostgreSQL — all tenant rows, cascading FK deletes across all tables
-- MongoDB — all workspace-scoped documents
-- S3 — all objects under the workspace prefix
-- Pinecone — workspace namespace
-- OpenSearch — all logs in workspace index
-- Backups — KMS key revocation makes existing backups cryptographically inaccessible
+<Note>
+There is **no soft-delete or recovery window**. Erasure is immediate and permanent.
+</Note>
 
-**SLA:** request acknowledged within 24 hours; deletion completes within 7 days under normal circumstances; certified within 30 days. The 30-day soft-delete period exists for accidental-deletion recovery.
+**The erasure log.** Every erasure is recorded in an append-only erasure log: one *started* event before any deletion, and one *completed* (or *failed*) event after. The log is designed to survive the erasure it records — giving you durable evidence that erasure happened.
 
-### User-level deletion (within a workspace)
+**Cross-tenant deletion is impossible by design.** The workspace to erase is always the authenticated workspace — a request can never target another tenant's data.
 
-When a single user requests erasure of their identity:
+### Twin-level erasure
 
-- Their user record is hard-deleted from PostgreSQL
-- Their audit-log entries are redacted to `[REDACTED-USER]` (the action record is preserved for audit; only the actor identity is anonymized)
-- Their session is terminated
-- Verbatims they may have contributed (if a user account corresponds to a customer in the qualitative data) are also redacted
+For a data-subject request about one person (rather than a whole workspace), Sentia supports erasing an individual **digital twin**:
 
-**SLA:** within 7 days.
+- Identify the subject by their external ID
+- Confirm with the literal phrase `ERASE TWIN`
+- Sentia deletes the twin and its derived data, and records the erasure in the same append-only log
+
+This is the right tool when a real person whose data grounded a twin invokes their right to erasure.
+
+### User-account deletion
+
+When a workspace member's account is deleted, their audit-log entries are preserved with the user reference cleared — event history survives without the identity. See [Audit log](/admin/audit-log).
 
 ## Right to portability (data export)
 
-Export all workspace data in machine-readable format.
-
 **How:**
 
-- Dashboard: Admin → Settings → **Export workspace**
-- API: `POST /admin/data-export-request` (see [API reference](/api-reference/endpoint/admin-data-export))
+- `POST /admin/data-export-request` — starts the export job (Admin role)
+- `GET /admin/data-export-request/:exportId` — returns job status and an authenticated download path (Admin role)
 
-**What's exported:**
-
-- Simulations (JSON)
-- Populations (JSON) — including agent profiles
-- Decisions (JSON)
-- Integrations (config only; credentials NOT exported)
-- Audit log slice (JSON)
-- Captures (raw binary, organized by simulation)
-- Verbatim corpus snapshot (JSON, redacted per integration boundary)
-
-**Format options:** JSON (default) or CSV.
-
-**Delivery:** signed S3 URL valid for 24 hours, emailed to the requester. URL is single-use and audit-logged.
-
-**SLA:** export job completes within 24 hours under normal circumstances; available for 7 days; never older than the request time.
-
-## How deletion cascades
-
-Sentia's deletion model is designed to be thorough across all data stores:
-
-```
-DELETE workspace request
-   │
-   ├──▶ PostgreSQL: cascade delete via FK constraints
-   │     (RLS-scoped; can't accidentally delete cross-tenant)
-   │
-   ├──▶ MongoDB: delete by workspace_id filter on all collections
-   │
-   ├──▶ S3: list+delete under s3://sentia-prod-artifacts-private/workspaces/{id}/*
-   │     (including all captures, exports, cold-storage audit logs)
-   │
-   ├──▶ Pinecone: delete-by-namespace for the workspace's namespace
-   │
-   ├──▶ OpenSearch: delete-by-index-pattern for workspace logs
-   │
-   ├──▶ KMS: revoke the workspace's per-tenant CMK
-   │     → makes any residual backup data cryptographically unrecoverable
-   │
-   └──▶ Audit: log the deletion event in the *parent* audit log
-         (preserved for 7 years per compliance requirements)
-```
-
-After cascade completes, only the parent-level audit-log entry survives — and it contains only the event metadata, not the deleted data.
-
-## Backups & deletion
-
-Backups retain workspace data for up to 35 days (PG PITR) and 12 months (monthly snapshots) under normal circumstances. After a deletion request:
-
-- Backup data is not selectively scrubbed (technically infeasible at scale)
-- Instead, **KMS key revocation** renders the workspace's backup data cryptographically unreadable
-- Within the standard 12-month rolling window, the encrypted backup data ages out of the system entirely
-
-This approach is industry-standard for SaaS data deletion at scale and satisfies GDPR's "reasonable measures" requirement for backups.
+Delivery is via authenticated download only — no emailed links. Exports include simulations, panels, reports, and integration configs; credentials are never exported.
 
 ## Sub-processor deletion
 
-When customer data is held by a sub-processor (Pinecone, MongoDB Atlas, etc.), deletion cascades through their APIs. For sub-processors with their own deletion SLAs, Sentia respects the longest applicable SLA.
-
-If a sub-processor cannot guarantee deletion within the SLA, that's disclosed at the time of request.
+Where customer data is held by a sub-processor, the erasure cascade deletes it through the sub-processor's APIs as part of the same operation. Sub-processor categories are summarized at [Sub-processors](/security/sub-processors); the authoritative list is in your DPA.
 
 ## DPA & legal
 
-Sentia's standard Data Processing Agreement (DPA) covers:
-
-- Sub-processor obligations
-- Cross-border transfer mechanisms (Standard Contractual Clauses)
-- Breach notification (within 72 hours)
-- Security measures (Article 32 detail)
-
-Available from [hello@sentialabs.io](mailto:hello@sentialabs.io).
-
-## Reporting a privacy concern
-
-- **Customer-facing:** your CSM is the first stop
-- **All written reports:** [hello@sentialabs.io](mailto:hello@sentialabs.io) — use subject prefix `[PRIVACY]`, `[SECURITY]`, or `[LEGAL]` so the inbox routes correctly
+Sentia's Data Processing Agreement covers sub-processor obligations, transfer mechanisms, breach notification, and security measures. For the DPA or privacy questions, contact [hello@sentialabs.io](mailto:hello@sentialabs.io) with subject prefix `[PRIVACY]` or `[LEGAL]`.
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Data handling" icon="database" href="/security/data-handling">
-    What's stored, where, for how long.
+    What's stored and where.
   </Card>
-  <Card title="LLM safety" icon="brain" href="/security/llm-safety">
-    Zero-retention DPAs and prompt-data separation.
+  <Card title="Audit log" icon="clipboard-list" href="/admin/audit-log">
+    The tamper-evident record of admin operations.
   </Card>
 </CardGroup>

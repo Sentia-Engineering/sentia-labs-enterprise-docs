@@ -1,84 +1,109 @@
 ---
 title: "Workspace tour"
-description: "How the current Sentia dashboard is organized for UX research and design teams."
+description: "How the Sentia app is organized: sidebar, top bar, settings, and the command layer."
 ---
 
-Sentia is organized around the design research workflow: bring in design work, define who should react to it, run a study, then preserve the evidence for the team.
+Sentia is organized around the decision loop: describe a decision on the Overview, ground a panel in Populations, run and read simulations, and keep the evidence in the Resource library.
+
+<Tip>
+  Sentia is desktop-only and requires a viewport of at least 1024px.
+</Tip>
 
 ## Sidebar navigation
 
-The left sidebar is collapsible (`⌘B`). Items in *italics* are gated by feature flags in the current rollout — if a row is missing, the flag is off for your workspace and your CSM can enable it.
+The left sidebar is collapsible (`⌘B`).
 
 | Area | Shortcut | Use it for |
 | --- | --- | --- |
-| **Overview** | `O` | Workspace status, recent work, and high-level activity. |
-| ***Design Agent*** | `D` | Import Figma files, generate editable surfaces, create variants, and send selected designs to simulation. Gated by `design-agent`. |
-| ***Simulations*** | `S` | Run synthetic user studies, monitor live runs, compare reports, and organize runs. Gated by `simulations-page`. |
-| **Populations** | `P` | Build behavioral cohorts of synthetic users from a natural-language brief and optional research artifacts. |
-| ***Resource library*** | `R` | Store research artifacts and saved reports. Gated by `resource-library`. |
-| **Docs** | — | Opens these docs in a new tab. |
-| **Settings** | `⌘,` | General · Team · Integrations · Design system. |
+| **Overview** | — | The chat-first home. Describe a decision and the agent builds the simulation; live runs render in the canvas. `N` from anywhere focuses this prompt. |
+| **Dashboard** | — | Workspace analytics: recent runs, credit usage, and activity. |
+| **Simulations** | `S` | Run history, live runs, reports, compare, and race views. |
+| **Populations** | `P` | Build and manage panels of digital twins. |
+| **Insights** | — | The Product Decision Graph. Shows a lock chip unless your plan includes it (Enterprise). |
+| **Resource library** | `R` | Research artifacts and saved reports. |
 
-## Global shortcuts
+At the bottom of the sidebar:
 
-| Shortcut | Action |
+- **Docs** — opens [docs.sentialabs.ai](https://docs.sentialabs.ai) in a new tab.
+- **Settings** — `⌘,`.
+
+The sidebar also hosts the **checklist card** (your six setup items — see [Onboarding checklist](/onboarding/checklist)) and, on Free and Pro, an upgrade card.
+
+<Note>
+  The sidebar shows `O` and `D` as hints next to Overview and Dashboard, but they are not registered shortcuts — see [Keyboard shortcuts](/reference/keyboard-shortcuts) for the canonical list.
+</Note>
+
+## Top bar
+
+| Element | What it does |
 | --- | --- |
-| `⌘K` | Command palette |
-| `⌘L` | Ask Sentia AI (palette in natural-language mode) |
-| `⌘⇧A` | Toggle the AI Co-Pilot panel |
-| `⌘⇧N` | Open notifications |
-| `N` | New simulation (when Simulations is enabled) |
-| `I` | Settings → Integrations |
-| `⌘B` | Collapse / expand the sidebar |
+| **Search** | Find simulations, panels, and artifacts. `⌘K` opens the full command palette. |
+| **Invite** | Opens the invite flow (also `⌘I` from Settings → Team). |
+| **Wallet pill** | Your live credit balance. Click through to billing and credit packs. |
 
-Inside the simulation wizard, `⌘↵` advances a step, `⌘⌫` goes back, and `⌘⇧L` launches on step 3.
+## Command palette and copilot
+
+- **`⌘K`** — command palette: jump anywhere, run actions.
+- **`⌘L`** — Ask Sentia: the palette in natural-language mode.
+- **`⌘⇧A`** — toggle the AI Co-Pilot panel, which follows you across pages.
+- **`⌘\`** — prototype library rail on the Overview.
+- On a report, select any text to get an **Ask** context action; `Esc` dismisses the selection.
+
+## Settings (⌘,)
+
+Six tabs:
+
+| Tab | What lives there |
+| --- | --- |
+| **General** | Workspace name, theme, defaults. |
+| **Company** | Company context: what you sell, who you sell to, products, pricing model, competitors, voice. Grounds every simulation. |
+| **Team** | Members, roles, invites (`⌘I`), pending invitations. |
+| **Integrations** | 19 providers plus connection health. `I` jumps here from anywhere. |
+| **Developer** | API keys, OAuth grants for CLI/MCP, webhooks (Studio+). |
+| **Billing** | Plan, credit wallet, credit packs, invoices. |
 
 ## The first-week mental model
 
 <Steps>
-  <Step title="Connect Figma">
-    Figma is the default design source. It powers both direct simulation inputs and Design Agent imports.
+  <Step title="Read the sample report">
+    The seeded sample report is the tutorial — it shows exactly what your own runs will produce.
   </Step>
-  <Step title="Build one cohort">
-    Create a 10–100 agent behavioral cohort that represents the audience you want to study first.
+  <Step title="Seed company context">
+    Settings → Company. Two minutes here improves every simulation.
   </Step>
-  <Step title="Import or describe the design">
-    Use Design Agent (when enabled) for Figma-driven variant work, or start a simulation directly with Figma frames or plain text.
+  <Step title="Build one panel">
+    A focused panel sized for your plan (50 agents on Free, up to 1,000 on Enterprise).
   </Step>
-  <Step title="Run and read the report">
-    Launch from the 3-step wizard at `/simulations/new`, watch live progress, then read the report.
+  <Step title="Run from the Overview chat">
+    Describe the decision, pick Plain-text, Figma, or Live URL, check estimated credits, launch.
   </Step>
-  <Step title="Save evidence">
-    Save the report or export to PDF (PDF requires the `export-pdf-enabled` flag) for critique, planning, or stakeholder review.
+  <Step title="Keep the evidence">
+    Export PDF (`⌘E`), share a link, or save to the Resource library.
   </Step>
 </Steps>
 
 ## Roles
 
-Sentia has six workspace roles. Owners and Admins can invite from **Settings → Team**.
+Sentia has six workspace roles. Owners and Admins invite from **Settings → Team**.
 
 | Role | Good fit | Notes |
 | --- | --- | --- |
-| **Owner** | Workspace sponsor or operations lead | Full control: billing, transfer ownership, delete workspace. Only an Owner can promote someone else to Owner. |
-| **Admin** | Research / design lead or platform owner | User management, integrations, security; cannot manage other Owners. |
-| **Operator** | UX researcher, designer, or PM running studies | Builds cohorts, runs simulations, uses Design Agent, saves reports. |
-| **Viewer** | Stakeholders and read-only partners | Sees simulation results and reports only. |
-| **Billing** | Finance contact | Invoices and payment methods only — no workspace data access. |
+| **Owner** | Workspace sponsor | Full control: billing, transfer ownership, delete workspace. |
+| **Admin** | Team lead or platform owner | User management, integrations, security; cannot manage owners. |
+| **Operator** | PM, designer, or researcher running studies | Run simulations, manage populations and captures. |
+| **Viewer** | Stakeholders | View simulation results and reports only. |
+| **Billing** | Finance contact | Invoices and payment methods only, with no data access. |
 | **Guest** | External collaborator | Resource-scoped, time-bounded external access. |
 
-For most teams, give active practitioners **Operator** and reserve **Admin** for the people maintaining workspace configuration.
-
-## What is not required on day one
-
-You do not need analytics, calibration, or workflow automation to run the first study. The Day 1 path is Figma → population → simulation. Release-loop integrations are useful later for calibration workflows.
+See [Invite your team](/onboarding/invite-team) for seat limits by plan.
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Onboarding checklist" icon="list-check" href="/onboarding/checklist">
-    The in-app 5-step setup guide, mapped step-by-step.
+    The 3-step wizard and the sidebar checklist card, mapped item by item.
   </Card>
-  <Card title="Design Agent" icon="pen-ruler" href="/design-agent/overview">
-    Import Figma files and turn design variants into simulation-ready surfaces.
+  <Card title="Keyboard shortcuts" icon="keyboard" href="/reference/keyboard-shortcuts">
+    The canonical shortcut list.
   </Card>
 </CardGroup>

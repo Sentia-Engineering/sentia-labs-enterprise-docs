@@ -3,7 +3,7 @@ title: "The simulation wizard"
 description: "A walkthrough of the 3-step Decision -> Population -> Configure flow."
 ---
 
-Every simulation can start from `/simulations/new`. Press `N` from anywhere to open it. Design Agent can also send selected surfaces into simulation directly.
+The wizard at `/simulations/new` is the structured setup path, available where enabled for your workspace. For most studies, the faster route is the chat agent — press `N` and describe the study in plain language. Use the wizard when you want explicit control over every setting.
 
 The wizard has three steps:
 
@@ -13,85 +13,75 @@ Decision  ->  Population  ->  Configure
 
 ## Step 1 · Decision
 
-This step captures the study design: what you want agents to evaluate and what context they should see.
+This step captures the study design: what agents evaluate and what context they see.
 
 ### Scenario type
 
 | Type | Use it for |
 | --- | --- |
-| **A/B Test** | Compare two or more variants. Figma A/B/C variants can support up to 10 options. |
-| **Open-ended** | Ask agents to react, explain, or identify friction without forcing a choice. |
-| **Competitive** | Compare your concept against competitor or alternative descriptions. |
+| **Open-ended** (`open_ended`) | Ask agents to react, explain, or identify friction without forcing a choice. |
+| **A/B preference** (`ab_preference`) | Compare variants. Text studies support up to 10 variants; prototype studies support 1-3. |
+| **Competitive** (`competitive`) | Compare your concept against competitors, each described by text or a URL. **Pro and above** — lower plans see an upgrade prompt. |
 
 ### Context source
 
-| Source | Current use |
-| --- | --- |
-| **Plain text** | Early concepts, research prompts, and non-visual scenarios. |
-| **Figma** | Primary visual input for first-week onboarding and design studies. Requires Figma connected in Settings. |
-| **Design Agent artifacts** | Automatically attached when launched from selected Design Agent surfaces. |
-| **Coded prototype** | Reserved for prototype capture workflows when enabled for your workspace. |
-| **GitHub** | Reserved for repo and PR context when enabled for your workspace. |
+Three sources, selectable with keys `1`, `2`, and `3`:
 
-For a Figma study, paste the frame or file URL and wait for capture to finish before continuing. Sentia records selected frames, screenshots, text content, component names, hotspots, and design-token hints where available.
+| Key | Source | What agents get |
+| --- | --- | --- |
+| `1` | **Plain text** | "Paste or write the full context." Best for early concepts and non-visual scenarios. |
+| `2` | **Figma** | "Import from a Figma file." Captured frames, screenshots, and text content. |
+| `3` | **Live URL** | "Agents click, fill, and navigate a real page." Real browser walkthroughs of a live site, with up to 15 actions per session and 1-8 structured success criteria. For logged-in flows, attach a browser auth artifact. |
+
+<Note>
+Live URL and A/B preference are mutually exclusive — a walkthrough evaluates one live experience at a time.
+</Note>
+
+See [Inputs](/simulations/inputs) for depth on each source.
 
 ### Framing fields
-
-Use the fields to make the study legible:
 
 | Field | Good example |
 | --- | --- |
 | **Question** | "Which onboarding variant helps first-time admins understand why Figma access is needed?" |
 | **Hypothesis** | "Explicit security language will reduce concern without lowering setup intent." |
-| **Success criteria** | "Agents can name the next step, express fewer security concerns, and prefer the variant for enterprise use." |
+| **Success criteria** | "Agents can name the next step and prefer the variant for enterprise use." |
+
+A reliable prompt pattern:
+
+```text
+Audience: [who should react]
+Task: [what they are trying to accomplish]
+Question: [what decision the team needs to make]
+Success criteria: [what would make this design successful]
+Watch for: [known risks, e.g. trust, comprehension, accessibility, pricing anxiety]
+```
 
 Clear framing is passed into agent reasoning. Vague framing produces vague results.
 
+### Bind a business metric
+
+The highest-leverage optional fields: a **decision key**, a **success metric key**, a **success threshold**, and predicted rate bounds. Binding a metric turns the run into a forecast that can later be scored against real outcomes — it is what feeds your [Decision Hit Rate](/calibration/overview). You can also tag up to 3 **feature areas**.
+
 ## Step 2 · Population
 
-Pick the cohort that should react to the scenario.
+Pick the panel that should react. The picker shows READY panels; if the right audience does not exist, you can create a panel inline without leaving the wizard.
 
-The picker shows ready populations with usable agents. If you came from a population card, the wizard can open with that population preselected.
-
-Before launching, confirm:
-
-- The audience matches the research question.
-- The population is **Ready** and has agents.
-- The cohort size supports the agent count you plan to run.
-- Research artifacts and traits are adequate for the stakes of the decision.
-
-If the right audience does not exist yet, create it in [Populations](/populations/build) before launching.
+Before launching, confirm the audience matches the question and the panel's grounding suits the stakes of the decision.
 
 ## Step 3 · Configure
 
-Configure the run:
-
 | Setting | Notes |
 | --- | --- |
-| **Mode** | Fast for setup validation and exploration; Deep for higher-stakes evidence. |
-| **Agent count** | Minimum 10 for practical first-week studies; cannot exceed available population agents in the UI. |
-| **Model tier** | Fast uses the cheaper/quick model path; Deep uses the stronger reasoning path. |
-| **Power preview** | Helps judge whether the run can support the comparison you want to make. |
-| **Deterministic seed** | Optional. Use when reproducibility matters. |
-| **Agent context** | Optional preamble such as "Right now you are evaluating a first-run onboarding flow." |
-
-The wizard also previews cost and estimated duration before launch.
+| **Reasoning model** | Fast (Claude Haiku, 5 credits/agent) or Deep (stronger model, 25 credits/agent, **Pro and above**). See [Fast vs. Deep](/simulations/modes). |
+| **Agent count** | Minimum 10, in steps of 10, up to your panel's size (auto-clamped). |
+| **Run budget** | Optional per-run credit budget that stops the run if exceeded. |
+| **Estimated credits** | Shown before launch, based on agents × model. |
+| **Estimated duration** | Roughly `max(2, ceil(agents / 60))` minutes. |
 
 ## Launch
 
-Click **Launch simulation**. You are redirected to the live run page, where you can watch completion count, preference split, simulated SUS, concerns, verbatims, and convergence. See [Simulation lifecycle](/concepts/lifecycle).
-
-## Launching from Design Agent
-
-When you launch from Design Agent:
-
-- Select 1-5 surfaces.
-- Use one evaluation prompt.
-- Sentia starts one independent simulation per surface.
-- Each run uses the workspace default population.
-- Results stream back into the Design Agent session and appear in Simulations.
-
-See [Send designs to simulation](/design-agent/simulation-handoff).
+Click **Launch simulation**. The run opens on the overview canvas where you can watch progress and convergence; completed results land at `/simulations/[id]/results`. See [Reading results](/simulations/results).
 
 ## Next
 

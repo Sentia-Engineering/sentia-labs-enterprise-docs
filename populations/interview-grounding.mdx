@@ -1,27 +1,37 @@
 ---
 title: "Research grounding"
-description: "How uploaded research artifacts become cohort memory."
+description: "How research artifacts become cited evidence and agent memory."
 ---
 
-Research grounding is how Sentia moves beyond generic synthetic users. Uploaded artifacts give agents language, concerns, motivations, and context that resemble the people your team studies.
+Research grounding is how Sentia moves beyond generic synthetic users. It matters measurably: interview-grounded agents reach roughly **~85% normalized accuracy** versus **~70%** for demographic-only agents (Park et al. 2024).
 
-## The pipeline
+## Two pipelines
 
-```text
-Research artifacts -> parsing and summarization -> memory signals -> cohort agents
-```
+Attached research flows through two separate pipelines:
 
-Artifacts can come from the [Resource Library](/resource-library/research-artifacts) or from inline attachments while building a population.
-
-## Good grounding sources
-
-| Source | Why it helps |
+| Pipeline | What it does |
 | --- | --- |
-| **Interview transcripts** | Deep motivations, vocabulary, objections, and task context. |
-| **Survey CSVs** | Patterned responses, NPS comments, and structured feedback. |
-| **Persona documents** | Existing team knowledge about audience segments. |
-| **Audio/video recordings** | Usability sessions, calls, and research conversations after transcription. |
-| **A/B or conversion history** | Prior evidence that can inform calibration and expectation setting. |
+| **Evidence extraction** | At ingest, artifacts are parsed into cited **EvidenceUnits** — verifiable claims tied to their source. Cohort synthesis builds agents from these units, so panel attributes carry citations. |
+| **Memory signals** | Artifact content is distilled into agent memories, so agents recall your customers' language, objections, and context while reasoning. |
+
+## Which artifacts feed which pipeline
+
+| Artifact kind | Evidence units | Memory / calibration |
+| --- | --- | --- |
+| **Survey CSV** (`csv_survey`) | Yes | Yes |
+| **Transcript** (`transcript`) | Yes | Yes |
+| **Persona doc** (`persona_doc`) | Yes | Yes |
+| **Audio / video transcripts** | No | Memory only |
+| **A/B history** (`ab_history`) | No | Seeds calibration comparisons |
+
+Two **programmatic** kinds ingest continuously without file uploads:
+
+- **Behavioral stream** (`behavioral_stream`) — usage events from the SDK or from PostHog, Amplitude, or Mixpanel.
+- **Qualitative stream** (`qualitative_stream`) — relevance-selected records from Dovetail, Intercom, or Zendesk.
+
+## Stated demographics overlay
+
+When respondents state their own demographics in research (a survey age column, an interviewee describing their role), those stated values overlay the sampled ones — with a per-attribute citation back to the source. Evidence beats assumption.
 
 ## What grounded memory changes
 
@@ -29,7 +39,7 @@ Without grounding, an agent may say:
 
 > "I want the setup to be clear and efficient."
 
-With relevant research attached, the same type of agent can cite more specific context:
+With relevant research attached, the same agent cites specific context:
 
 > "I need to know exactly what Figma access is reading before I connect it, because our design files include roadmap-sensitive work."
 
@@ -37,21 +47,17 @@ That specificity is what makes a simulation useful in critique.
 
 ## How much research is enough?
 
-Start with quality, not volume:
+Think in **respondent rows**, not file counts:
 
-| Corpus | Good use |
-| --- | --- |
-| **3-5 strong artifacts** | First run or focused concept test. |
-| **10-20 artifacts** | Healthy first-week grounding for a cohort. |
-| **50+ artifacts** | Stronger recurring cohort or high-stakes study. |
+- The [holdout backtest](/populations/validation#holdout-backtest) needs at least **25 structured respondent rows** to measure panel accuracy. Below that, accuracy is honestly reported as not measurable.
+- Panel size is [clamped to what the evidence supports](/populations/build#panel-size-and-the-evidence-clamp) — thin evidence grants a smaller panel rather than padding it with synthetic filler.
 
-A small set of well-labeled, relevant interviews is usually better than a large dump of mixed, stale files.
+A small set of relevant, well-labeled interviews and one structured survey usually beats a large dump of mixed, stale files.
 
 ## Grounding hygiene
 
-- Attach artifacts that match the cohort, not the whole company archive.
+- Attach artifacts that match the panel, not the whole company archive.
 - Prefer recent research when product context has changed.
-- Include old research only when old expectations still matter.
 - Rename files with audience, date, and topic.
 - Re-parse files when metadata or classification was wrong.
 
@@ -59,10 +65,10 @@ A small set of well-labeled, relevant interviews is usually better than a large 
 
 - Voices sound like generic product advice.
 - Agents miss known objections from your research.
-- The report focuses on irrelevant concerns.
-- Different cohorts sound indistinguishable.
+- Different panels sound indistinguishable.
+- The grounding-quality doc shows mostly `assumed` attributes.
 
-Fix weak grounding by narrowing the audience brief, attaching better artifacts, or creating a more specific custom trait.
+Fix weak grounding by narrowing the panel brief or attaching better artifacts — then check the attribute grounding statuses on the rebuilt panel.
 
 ## Next
 
@@ -70,7 +76,7 @@ Fix weak grounding by narrowing the audience brief, attaching better artifacts, 
   <Card title="Research artifacts" icon="upload" href="/resource-library/research-artifacts">
     Supported files, upload flow, and parsing behavior.
   </Card>
-  <Card title="Build a population" icon="users-gear" href="/populations/build">
-    Attach research while composing a cohort.
+  <Card title="Build a panel" icon="users-gear" href="/populations/build">
+    Attach research while composing a panel.
   </Card>
 </CardGroup>

@@ -1,0 +1,83 @@
+---
+title: "Agent-native access"
+description: "One command layer, four channels: the web app, REST API, sentia CLI, and the Sentia MCP server."
+---
+
+Everything you can do in the Sentia web app is a command in a shared command layer — and that layer has four channels:
+
+| Channel | What it is | Availability |
+| --- | --- | --- |
+| **Web app** | [app.sentialabs.ai](https://app.sentialabs.ai) — the chat-first dashboard. | All plans |
+| **REST API** | Programmatic access at `https://api.sentialabs.ai`. | Pro and above |
+| **`sentia` CLI** | The full workflow from your terminal or CI. | All plans |
+| **MCP server** | 55 tools for AI agents (Claude Code, Cursor, your own agents). | All plans |
+
+Every command execution is recorded with its channel of origin, so "an agent did it" is always auditable.
+
+## Install and log in
+
+```bash
+npm install sentia
+npx sentia login        # OAuth in your browser
+```
+
+`sentia login` stores credentials in `~/.config/sentia/credentials.json`. For CI and headless environments, set `SENTIA_API_KEY` instead (create keys in **Settings → Developer**; Pro+).
+
+Check your setup anytime:
+
+```bash
+sentia whoami   # authenticated workspace, plan, and agent caps
+sentia doctor   # API reachability, auth, and deep-link configuration
+```
+
+## What the CLI can do
+
+The everyday verbs:
+
+```bash
+sentia simulate <populationId> "<decision>" --mode fast --watch
+sentia population create "<brief>" --size 50 --attach ./interviews.txt --kind transcript
+sentia simulations              # list runs
+sentia ask "<question>"         # ask across your workspace evidence
+sentia decide / sentia bind     # record decisions and bind outcomes
+sentia connect                  # connect a repo or source
+sentia integrations / sources / prototypes / evidence / catalog / runs
+```
+
+Plus command groups for deeper workflows:
+
+- `sentia population …` — `create`, `status`
+- `sentia world-model …` — `coverage`, `edges`, `segments`, `model-card`, `graph`
+- `sentia journeys …` — `list`, `get`, `changes`, `run`, `create`, `review`
+- `sentia company-context …` — `get`, `retrieve`, `set`, `ingest`
+- `sentia auth …` — `capture`, `list`, `get` (browser auth artifacts for Live URL runs)
+
+## The MCP server
+
+The Sentia MCP server (`@sentia-labs/mcp`, binary `sentia-mcp`) exposes **55 tools**, all prefixed `sentia_`, covering the same surface as the CLI — building panels, launching simulations, deep-diving reports, querying the world model, and managing decisions.
+
+Two ways to connect:
+
+- **Local (stdio):** run `sentia mcp` to register the server with your agent runtime.
+- **Hosted (Streamable HTTP):** point your agent at `https://api.sentialabs.ai/mcp`.
+
+Authentication is the same OAuth flow as the CLI (or `SENTIA_API_KEY`).
+
+## Guardrails
+
+Agent channels are deliberately fenced:
+
+- **Confirm before mutate.** CLI mutations prompt `Confirm? [y/N]` (pass `--yes` for non-interactive use); MCP mutations require an explicit `confirm: true` argument. No agent silently spends your credits.
+- **Fixed role.** CLI/MCP OAuth identities act as **Operator** — they can run studies but can't manage members, billing, or security.
+- **Scopes and daily caps.** OAuth scopes limit what a grant can touch, and per-plan daily caps bound agent-native usage. Manage grants in **Settings → Developer**.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="API reference" icon="code" href="/api-reference/introduction">
+    REST endpoints, authentication, and rate limits.
+  </Card>
+  <Card title="Limits & quotas" icon="gauge" href="/reference/limits-and-quotas">
+    Plan tiers, credit costs, and capability fences.
+  </Card>
+</CardGroup>

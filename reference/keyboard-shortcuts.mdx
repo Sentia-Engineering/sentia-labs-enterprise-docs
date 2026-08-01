@@ -1,56 +1,57 @@
 ---
 title: "Keyboard shortcuts"
-description: "The dashboard shortcuts available in the current Sentia app."
+description: "The registered shortcuts in the Sentia app."
 ---
 
-Press `?` in the app to open the live shortcut overlay. `⌘` maps to Command on macOS and Control on Windows/Linux where the browser supports it.
-
-## Global
-
-| Shortcut | Action |
-| --- | --- |
-| `⌘K` | Command palette |
-| `⌘L` | Ask Sentia AI |
-| `⌘⇧A` | Toggle AI Co-Pilot |
-| `⌘⇧N` | Open notifications |
-| `⌘B` | Toggle sidebar |
-| `⌘,` | Settings |
-| `?` | Shortcut overlay |
+Press `?` in the app to open the live shortcut overlay. `⌘` maps to Command on macOS and Control on Windows/Linux. Shortcuts are suppressed while you're typing in an input, except `Esc`.
 
 ## Navigation
 
 | Shortcut | Action |
 | --- | --- |
-| `O` | Overview |
-| `D` | Design Agent |
-| `S` | Simulations |
-| `P` | Populations |
-| `R` | Resource Library |
-| `I` | Settings -> Integrations |
+| `S` | Go to Simulations |
+| `P` | Go to Populations |
+| `R` | Go to Resource library |
+| `I` | Go to Integrations (Settings → Integrations) |
+| `⌘,` | Settings |
 
-## Simulations
+<Note>
+  The sidebar shows `O` (Overview) and `D` (Dashboard) as hints, but they are not registered shortcuts — clicking is the way to those pages.
+</Note>
 
-| Shortcut | Action |
-| --- | --- |
-| `N` | New simulation |
-| `⌘Enter` | Advance to next wizard step |
-| `⌘⌫` | Go back one wizard step |
-| `Esc` | Exit or close the active overlay |
-
-## Lists and tables
+## Actions
 
 | Shortcut | Action |
 | --- | --- |
-| `/` | Focus search where available |
-| `J` | Next row where list navigation is enabled |
-| `K` | Previous row where list navigation is enabled |
-| `Enter` | Open the selected row or item |
+| `⌘K` | Command palette |
+| `⌘L` | Ask Sentia |
+| `⌘⇧A` | Toggle AI Co-Pilot |
+| `⌘⇧N` | Open notifications |
+| `⌘B` | Toggle sidebar |
+| `⌘I` | Invite dialog (from Settings → Team) |
+
+## Simulation
+
+| Shortcut | Action |
+| --- | --- |
+| `N` | New simulation — focuses the overview chat prompt |
+| `⌘↵` | Advance a wizard step |
+| `⌘⌫` | Go back a wizard step |
+| `⌘⇧L` | Launch from the wizard's final step |
+| `⌘E` | Export PDF (on a results page) |
+| `j` / `k` / `Enter` / `/` | Row navigation and search on the Simulations list |
+
+## General
+
+| Shortcut | Action |
+| --- | --- |
+| `?` | Shortcut overlay |
+| `Esc` | Dismiss report text selection / close the active overlay |
+| `⌘\` | Prototype library rail (on Overview) |
 
 ## Accessibility
 
-Keyboard support is intended to keep core workflows usable without a mouse. Focus rings remain visible, route changes move focus to the main content area, and live simulation counters are announced where supported.
-
-Shortcuts are not currently customizable. Send workflow-specific shortcut requests to [hello@sentialabs.io](mailto:hello@sentialabs.io).
+Keyboard support keeps core workflows usable without a mouse: focus rings stay visible, route changes move focus to the main content area, and live counters are announced where supported. Shortcuts are not currently customizable — send requests to [hello@sentialabs.io](mailto:hello@sentialabs.io).
 
 ## Next
 
@@ -59,6 +60,6 @@ Shortcuts are not currently customizable. Send workflow-specific shortcut reques
     Learn where each shortcut takes you.
   </Card>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Use the shortcuts in the first-study workflow.
+    Use the shortcuts in the first-run workflow.
   </Card>
 </CardGroup>

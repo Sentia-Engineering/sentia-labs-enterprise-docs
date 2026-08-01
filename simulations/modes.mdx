@@ -1,51 +1,47 @@
 ---
-title: "Fast vs. Deep mode"
-description: "Choose the right run mode for exploratory design reads and higher-stakes studies."
+title: "Fast vs. Deep"
+description: "Choose the reasoning model behind your agents: Fast for iteration, Deep for evidence."
 ---
 
-Sentia exposes two practical modes in the simulation wizard: **Fast** and **Deep**. Pick based on how much evidence the decision needs.
+Fast and Deep are not run modes — they choose the **reasoning model** each agent uses. Neither changes agent count or any other setting.
 
-## Fast mode
+| | Fast | Deep |
+| --- | --- | --- |
+| **Model** | Claude Haiku | A stronger reasoning model |
+| **Cost** | 5 credits per agent | 25 credits per agent |
+| **Plan** | All plans | **Pro and above** |
+| **Best for** | Iteration, setup checks, first reads | Higher-stakes evidence, stakeholder reports |
 
-Use Fast for:
+## When Fast is enough
 
-- First-pass validation that the prompt, cohort, and visuals are set up correctly.
-- Early design comparison.
-- Exploring whether there is any signal before spending more time.
-- Iterating on Design Agent variants.
+- Validating that the prompt, panel, and inputs are set up correctly.
+- Early design comparison and exploration.
+- Checking whether there is any signal before spending more credits.
 
-For first-week cohorts, Fast runs often use 10-50 agents depending on population size.
+## When to pay for Deep
 
-## Deep mode
-
-Use Deep for:
-
-- Higher-stakes design decisions.
+- Higher-stakes design or pricing decisions.
 - Reports that will be shared with stakeholders.
 - Variant comparisons where small differences matter.
-- Accessibility, trust, pricing, or onboarding flows where the team needs stronger evidence.
+- Trust, accessibility, or onboarding flows where the team needs stronger evidence.
 
-Deep uses the stronger model path and should be reserved for questions where the team will read the full report, not only the headline.
-
-## A useful pattern
-
-For important studies, run:
+## Iterate fast, confirm deep
 
 <Steps>
   <Step title="Fast run">
-    Validate that the cohort understands the task and that the design input is correct.
+    Validate that agents understand the task and the input is correct.
   </Step>
   <Step title="Revise setup if needed">
-    Fix wrong frames, vague prompts, or a mismatched population before spending more.
+    Fix wrong frames, vague prompts, or a mismatched panel before spending more.
   </Step>
   <Step title="Deep run">
-    Run the sharper setup and save the report when it influences the decision.
+    Run the sharpened setup and keep the report when it influences the decision.
   </Step>
 </Steps>
 
 ## When not to go deeper
 
-Do not rerun in Deep just because the answer is surprising. First read the voices, concern hotspots, and population lens. The surprising pattern may be the useful finding.
+Do not rerun in Deep just because the answer is surprising. Read the evidence and audience analysis first — the surprising pattern may be the useful finding. Deep buys stronger reasoning, not a different answer to a badly framed question.
 
 ## Next
 

@@ -1,96 +1,207 @@
 ---
 title: "Glossary"
-description: "Key terms in Sentia, defined for research and design teams."
+description: "Key terms in Sentia, defined in one place."
 ---
 
 ## A
 
+**Accessibility audit map**
+A report lane that flags comprehension, control, and accessibility problems in the evaluated input.
+
 **Agent**
-A single synthetic respondent in a simulation. Each agent has demographic context, behavioral traits, memories, and a reasoning chain.
+A single synthetic respondent in a simulation. Each agent has a grounded profile, memories, and a three-step reasoning chain (memory → reflection → decision).
 
 **Agent context**
-Optional instruction in the simulation wizard that frames the agent's current task, such as "Right now you are evaluating a first-run onboarding flow."
+Optional framing for the moment agents are in during a run: device, time of day, mood, and a short free-text situation.
+
+**API key**
+A machine credential (`sk_live_…` / `sk_test_…`) created in Settings → Developer for REST API access (Pro+). Compare *Write key*.
+
+## B
+
+**Brier score / log-loss**
+Proper scoring rules used to grade predictions against shipped outcomes. Lower is better; neither can be gamed by hedging.
+
+**Browser auth artifact**
+A saved authentication state that lets agents run Live URL walkthroughs behind a login.
+
+**Browser walkthrough**
+A Live URL simulation where agents click, fill, and navigate a real page. Costs ×4 credits and has its own per-run agent cap.
 
 ## C
 
-**Cohort**
-The practical form of a population in the current app: a 10-100 agent audience created from a research brief, demographics, behavior patterns, traits, and optional artifacts.
+**Calibration snapshot**
+The record created when a shipped outcome is bound to the simulation that predicted it. Snapshots feed scoring and recalibration.
+
+**Capability**
+A plan-gated feature switch — for example `deep_reasoning` (Pro+), `webhooks` (Studio+), or `sso` (Enterprise). See [Limits & quotas](/reference/limits-and-quotas).
+
+**Cohort prediction**
+A prediction about how a defined segment will respond, scored later against that segment's real outcome.
+
+**Command channel**
+Where a command came from: web, API, CLI, MCP, CI, or Slack. Every execution is recorded in a ledger with its channel.
+
+**Company context**
+Workspace-level grounding set in Settings → Company: what you sell, who you sell to, products, pricing model, competitors, and voice.
+
+**Concern hotspot map**
+A report lane locating where in the input agents got confused, hesitant, or distrustful.
 
 **Confidence**
-A report signal for how strongly supported the result appears, given the responses and cohort context.
+How strongly supported a result appears, given the responses and panel context.
 
 **Convergence**
-A live-run signal that shows whether additional agents are still changing the result distribution.
+Whether adding more agents is still changing the result distribution. A run can converge to a split result.
+
+**Credit**
+The usage currency. Fast runs cost 5 credits per agent; deep runs 25. See [pricing](https://sentialabs.ai/pricing) for plan pricing.
+
+**Credit pack**
+A one-time credit top-up purchase (1,000 / 2,500 / 5,000 credit packs), available on paid plans.
 
 **Custom trait**
-A workspace-specific audience dimension, such as AI literacy, security sensitivity, accessibility reliance, or cost scrutiny.
+A workspace-specific audience dimension, such as AI literacy or security sensitivity.
 
 ## D
 
+**Decision Hit Rate**
+The fraction of outcome-bound decisions where the simulation called it right. Display-only — measured, never asserted.
+
 **Deep mode**
-The stronger simulation mode for higher-stakes studies and reports that need more robust evidence.
+The higher-accuracy simulation mode for final decisions (25 credits per agent). Requires Pro or above.
 
-**Design Agent**
-The Sentia workspace for importing Figma files, generating editable surfaces, creating variants, and handing selected designs to simulation.
+**Demographic-parity difference**
+A calibration check that accuracy doesn't quietly vary across demographic segments.
 
-**Design artifact**
-A Design Agent surface attached to a simulation. It can include rendered HTML/CSS state and metadata from the design session.
+**Digital twin**
+An agent grounded in census data, behavioral science, and — when transcripts exist — a specific person's interview evidence.
+
+**Dispersion ratio**
+A calibration metric comparing predicted spread to observed spread. Target ≈ 1: above means overconfident, below means mushy.
+
+**Drift**
+Statistical detection that a panel or model's accuracy is degrading and needs attention.
+
+## E
+
+**Entitlement**
+The combination of plan tier, capabilities, and limits attached to a workspace.
+
+**EvidenceUnit**
+A cited, retrievable chunk parsed from a research artifact. Twins quote evidence units rather than inventing sources.
+
+**Exposure event / Outcome event**
+SDK events. An exposure marks that a user met a shipped change; an outcome marks what happened. Together they let Sentia bind reality back to predictions.
 
 ## F
 
 **Fast mode**
-The lighter simulation mode for setup checks, exploration, and early design comparison.
+The default simulation mode (Claude Haiku, 5 credits per agent). Lower cost, faster results — good for iteration.
 
-**Figma source**
-A connected Figma file, frame, page, or prototype URL used by Design Agent or the simulation wizard.
+**Field provenance**
+The label on every panel spec field: `user`, `research`, `recruiter-inferred`, or `assumed`. Absent fields are surfaced as gaps, never silently defaulted.
+
+## I
+
+**Insights**
+The Enterprise surface for the *Product Decision Graph* — how decisions, surfaces, and segments connect across your history.
+
+## J
+
+**Journey**
+A multi-step path through your product that agents traverse, so you can simulate flows rather than single screens.
+
+## L
+
+**Limit**
+A numeric plan ceiling — seats, panel size, concurrent runs, per-run agent caps. See [Limits & quotas](/reference/limits-and-quotas).
+
+## M
+
+**MCP tool**
+One of the 55 `sentia_`-prefixed tools exposed by the Sentia MCP server for use by external AI agents.
+
+**Model card**
+The world model's summary of what it covers, how it was grounded, and where it is weak.
 
 ## P
 
-**Population**
-A reusable synthetic user audience. In the UI path, populations are built as focused 10-100 agent cohorts.
+**Panel**
+A reusable group of digital twins built by the panel recruiter. The sidebar item is "Populations". Size scales with plan: 50 / 200 / 500 / 1,000 agents.
 
-**Population lens**
-The report section that explains how traits, demographics, or cohort slices reacted differently.
+**Plan tier**
+Free, Pro, Studio, or Enterprise.
+
+**Population driver**
+A report lane explaining which traits and segments drove the result.
+
+**Prototype**
+A stored design or page input reusable across simulations, available from the prototype library rail on the Overview.
 
 ## R
 
+**Race**
+A head-to-head view running two simulations side by side to compare live.
+
+**Report verdict**
+The headline conclusion of a completed report, with its supporting probability.
+
 **Research artifact**
-A file uploaded to the Resource Library or attached during cohort creation: transcripts, surveys, persona docs, recordings, or experiment history.
+An uploaded grounding file. Kinds: `csv_survey`, `transcript`, `ab_history`, `persona_doc`, `audio_transcript`, `video_transcript`.
 
 **Resource Library**
-The workspace area for uploaded research and saved simulation or comparison reports.
+The workspace area for research artifacts and saved reports.
 
 ## S
 
-**Simulation**
-A synthetic user study against one scenario and one population.
+**Segment**
+A slice of a panel (or the world model) defined by shared traits, used for sub-group readouts and cohort predictions.
 
-**Simulation comparison**
-A report comparing 2-3 completed simulations side by side.
+**Simulation**
+One decision test against one panel: A/B, open-ended, or competitive.
+
+**Simulation series (thread)**
+Linked runs iterating on the same decision, so you can track how the answer moves as the input changes.
 
 **Social dynamics**
-An experimental setting where later-wave agents can see sampled peer rationales from earlier waves.
+A setting where later-wave agents see sampled peer rationales from earlier waves. Included on Free; adds a ×1.5 credit multiplier.
+
+**Source**
+A connected data provider (analytics, experimentation, qualitative, design, workflow) that grounds panels and detects ships.
+
+**SUS score**
+System Usability Scale — the standardized usability score Sentia reports (not NPS).
 
 ## V
 
 **Verbatim**
-A representative quote-style response from an agent. When cohorts are research-grounded, voices should reflect language from the attached evidence.
+A representative quote-style response from an agent. In research-grounded panels, verbatims echo language from the attached evidence.
 
 ## W
 
+**Wallet**
+Your workspace credit balance, shown in the top bar. Runs are charged from it at launch.
+
 **Wave**
-A batch of agents run in parallel as part of a simulation.
+A batch of agents run in parallel. Wave 1 is stratified for representativeness; later waves are random.
 
 **Workspace**
-An enterprise tenant. Data, users, integrations, populations, simulations, research artifacts, and reports are workspace-scoped.
+A tenant. Data, members, integrations, panels, simulations, and reports are workspace-scoped. Self-serve sign-up creates one for you.
+
+**World model**
+Sentia's accumulated picture of your product and audience: coverage, surface-by-segment edges, segments, and a model card.
+
+**Write key**
+The SDK credential used to send exposure and outcome events. Write-only — it can't read workspace data, unlike an API key.
 
 ## Next
 
 <CardGroup cols={2}>
-  <Card title="Workspace tour" icon="map" href="/onboarding/workspace-tour">
-    See how these terms map to the dashboard.
+  <Card title="Core concepts" icon="book-open" href="/concepts/overview">
+    How these terms fit together.
   </Card>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Run the first-study workflow.
+    See them in the first-run workflow.
   </Card>
 </CardGroup>

@@ -1,15 +1,15 @@
 ---
 title: "Simulations overview"
-description: "Anatomy of a simulation, when to use it, and what to expect from results."
+description: "Anatomy of a simulation, how runs start and complete, and where results live."
 ---
 
-A **simulation** is one synthetic user study: a defined cohort reacts to a specific design, product, or research scenario. It produces live signals while running and a completed report with findings, concerns, recommendations, population lenses, representative voices, and methodology.
+A **simulation** is one synthetic user study: a panel of AI agents reacts to a specific design, product, or research scenario, and the run produces an editable report with findings, evidence, audience analysis, and methodology.
 
 ## When to run a simulation
 
 <CardGroup cols={2}>
-  <Card title="Design variant comparison" icon="pen-ruler" href="/design-agent/simulation-handoff">
-    Compare Figma or Design Agent variants when the team disagrees about user reaction.
+  <Card title="Variant comparison" icon="pen-ruler" href="/simulations/inputs">
+    Compare Figma frames or live URLs when the team disagrees about user reaction.
   </Card>
   <Card title="Pre-launch validation" icon="rocket" href="/simulations/wizard">
     Check a non-trivial change before it reaches engineering or rollout.
@@ -18,76 +18,44 @@ A **simulation** is one synthetic user study: a defined cohort reacts to a speci
     Find comprehension, trust, accessibility, or expectation issues before a formal study.
   </Card>
   <Card title="Roadmap prioritization" icon="list-ol" href="/simulations/best-practices">
-    Run candidate concepts against the same cohort and compare the evidence.
+    Run candidate concepts against the same panel and compare the evidence.
   </Card>
 </CardGroup>
 
-Bad fits: bug fixes, isolated copy tweaks, and internal tooling your cohort would not use.
+Bad fits: bug fixes, isolated copy tweaks, and internal tooling your panel would not use.
 
-## The three setup steps
+## Two ways to start
 
-A simulation wizard has three steps:
-
-```text
-Decision + context  ->  Population  ->  Configure
-```
-
-| Part | What it is |
+| Path | How |
 | --- | --- |
-| **Decision** | Study type, research question, hypothesis, scenario context, and design source. |
-| **Population** | The cohort reacting to the scenario. Only ready populations with usable agents can launch. |
-| **Configure** | Fast or Deep mode, agent count, seed/context controls, power preview, and launch details. |
+| **Chat agent** (primary) | Press `N` anywhere, or type on the overview page. Describe the study in plain language; the agent assembles the setup and launches. |
+| **Wizard** (secondary) | `/simulations/new` walks Decision → Population → Configure. Available where enabled for your workspace. See [the wizard](/simulations/wizard). |
 
-You configure these in the [wizard](/simulations/wizard), or launch selected Design Agent surfaces through [simulation handoff](/design-agent/simulation-handoff).
+## Watching a run
 
-## What you get back
+There is no separate live simulation page. An in-flight run opens on the **overview canvas** (`/overview?simulationId=<id>`), where you watch progress, emerging signals, and convergence. When the run completes, results live at `/simulations/[id]/results`.
 
-During the run, the live page shows:
+Simulation statuses: `pending`, `running`, `converging`, `completed`, `failed`, `cancelled`. `converging` means the answer distribution has stabilized for two consecutive waves — the run still completes every requested agent. See [Convergence](/simulations/convergence).
 
-<CardGroup cols={2}>
-  <Card title="Agents completed" icon="users" href="/simulations/results">
-    Completion against target agent count.
-  </Card>
-  <Card title="Preference split" icon="chart-bar" href="/simulations/results">
-    Live choice distribution for A/B and competitive studies.
-  </Card>
-  <Card title="Simulated SUS" icon="gauge" href="/simulations/results">
-    Usability-style signal when the run collects enough structured data.
-  </Card>
-  <Card title="Concerns and verbatims" icon="message" href="/simulations/results">
-    Emerging concerns, live quotes, and convergence signals.
-  </Card>
-</CardGroup>
+## The simulations list
 
-After completion, the report includes:
+The Simulations page supports:
 
-<CardGroup cols={2}>
-  <Card title="Verdict and visuals" icon="image" href="/simulations/results">
-    Headline outcome plus visual comparison for Figma and Design Agent inputs.
-  </Card>
-  <Card title="Findings and signals" icon="chart-mixed" href="/simulations/results">
-    Evidence-backed findings, excitement signals, and concern density.
-  </Card>
-  <Card title="Concern hotspots" icon="message-exclamation" href="/simulations/results">
-    Where the design caused confusion, friction, or accessibility risk.
-  </Card>
-  <Card title="Population lens" icon="users" href="/simulations/results">
-    Which traits, demographics, or cohort slices reacted differently.
-  </Card>
-</CardGroup>
+- **Search** by name.
+- **Status filter** across the six statuses.
+- **Time range**: all, 7d, 30d, or 90d.
+- **Panel filter** to see runs against one audience.
 
-## How long it takes
+Rows offer duplicate and rerun actions. Agent count via the UI is bounded by panel size (10-100); API requests accept up to 10,000 agents.
 
-| Mode | Good for | Agent count |
-| --- | --- | --- |
-| **Fast** | Setup validation, exploratory design reads, first-pass variant checks | 10-50 for first-week cohorts |
-| **Deep** | Higher-stakes study questions and stronger evidence | As many agents as the selected population supports |
+## Comparing runs
 
-Population size currently caps at 100 agents in the app. API simulation requests can accept larger counts for enterprise programs, but the UI path is cohort-first.
+- **Iteration diff** — when a run has a predecessor, its report includes a **Change from previous** chapter showing exactly what moved between iterations. This is the main comparison surface.
+- **Race view** — open two runs head-to-head at `/simulations/race/[idA]/[idB]` for a side-by-side read.
 
-## Simulation list and comparison
+## Journeys
 
-The Simulations page supports search, status filters, project filters, tags, saved views, duplicate/rerun actions, and comparison mode. Select 2-3 completed runs to create a comparison report, then save the PDF to the Resource Library when it becomes decision evidence.
+**Journeys** (`/simulations/journeys`) continuously re-test an indexed prototype: fixed panel, fixed screens, fixed success metric, re-run over time as the prototype changes. Use a journey when the question is "is this flow getting better?" rather than "which variant wins today?"
 
 ## Where to go from here
 
@@ -96,18 +64,18 @@ The Simulations page supports search, status filters, project filters, tags, sav
     Walk through the 3-step setup in detail.
   </Card>
   <Card title="Inputs" icon="image" href="/simulations/inputs">
-    Figma, Design Agent surfaces, text, and other inputs.
+    Plain text, Figma, and Live URL walkthroughs.
   </Card>
   <Card title="Fast vs. Deep" icon="gauge-high" href="/simulations/modes">
-    When to pick each mode.
+    Choose the reasoning model for the run.
   </Card>
   <Card title="Reading results" icon="chart-mixed" href="/simulations/results">
-    How to read completed reports.
+    The block-based report and how to work with it.
   </Card>
-  <Card title="Design Agent handoff" icon="pen-ruler" href="/design-agent/simulation-handoff">
-    Send 1-5 selected surfaces into simulation.
+  <Card title="Auto-triggers" icon="bolt" href="/simulations/triggers">
+    Launch runs from Linear, Jira, Figma, Slack, or Productboard.
   </Card>
   <Card title="Best practices" icon="trophy" href="/simulations/best-practices">
-    Cohort fit, input quality, disagreement, and reruns.
+    Panel fit, input quality, and rerun judgment.
   </Card>
 </CardGroup>

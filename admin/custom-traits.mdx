@@ -3,7 +3,7 @@ title: "Custom traits"
 description: "Add workspace-specific audience dimensions on top of Sentia's default behavioral model."
 ---
 
-Custom traits let your team define audience dimensions that matter for your product but are not captured by default demographic or behavioral fields.
+Custom traits let your team define audience dimensions that matter for your product but are not captured by default demographic or behavioral fields. They're available on **every plan**, including Free.
 
 Examples:
 
@@ -11,7 +11,6 @@ Examples:
 - Security sensitivity.
 - Cost scrutiny.
 - Accessibility reliance.
-- Design-system familiarity.
 - Procurement influence.
 - Automation skepticism.
 
@@ -25,32 +24,29 @@ Good custom traits:
 - Have observable evidence in research artifacts or cohort definitions.
 - Help explain why one audience slice reacts differently.
 
-Avoid traits that are just another name for a population. If the whole audience is "enterprise admins," make that a cohort, not a custom trait.
+Avoid traits that are just another name for a panel. If the whole audience is "enterprise admins," make that a cohort, not a custom trait.
 
-## Scoring methods
+## How traits work
 
-| Method | Use when |
-| --- | --- |
-| **Keyword match** | Research artifacts contain clear phrases that indicate the trait. |
-| **Segment membership** | The trait maps to known user or account segments. |
-| **Manual** | Researchers need to curate the score based on qualitative knowledge. |
+Custom traits are free-form key-value dimensions attached to agent profiles when you build a panel. There's no separate settings surface — you define traits during panel composition, and they travel with the agents from then on:
 
-Custom traits are applied during population build and can appear in downstream trait-correlation analysis.
+- Agents reason with their trait values during simulations.
+- Traits appear in results, so you can slice reactions by trait.
+- The **cross-run comparison** view surfaces trait deltas — how reactions shifted between runs for each trait band.
 
 ## Governance
 
 - Name traits in language researchers and designers already use.
-- Document what high and low scores mean.
+- Document what high and low values mean.
 - Review old traits quarterly so the model does not accumulate unused dimensions.
-- Coordinate with your CSM for high-stakes trait definitions.
 
 ## Next
 
 <CardGroup cols={2}>
-  <Card title="Build a population" icon="users-gear" href="/populations/build">
+  <Card title="Build a panel" icon="users-gear" href="/populations/build">
     Apply traits while composing cohorts.
   </Card>
-  <Card title="Reports" icon="file-lines" href="/resource-library/reports">
-    Save evidence where custom traits explain a design decision.
+  <Card title="Social dynamics" icon="people-group" href="/admin/social-dynamics">
+    Model peer influence between agents.
   </Card>
 </CardGroup>

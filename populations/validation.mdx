@@ -1,85 +1,99 @@
 ---
 title: "Validation"
-description: "How to judge whether a population is ready for a real study."
+description: "The behavioral suite, holdout backtest, and honesty layer that run on every panel build."
 ---
 
-Population validation is the process of deciding whether a cohort behaves plausibly enough for the study you want to run. Some workspaces have access to a behavioral validation suite; every team should also do a practical research review before trusting a cohort.
-
-## Practical validation checklist
-
-Before using a population for an important simulation, review:
-
-| Check | Healthy signal |
-| --- | --- |
-| **Audience fit** | The description, traits, and sample personas match the people you mean to study. |
-| **Agent count** | The cohort has enough agents for the planned run. |
-| **Research coverage** | Attached artifacts match the audience and topic. |
-| **Demographic intent** | Location, age, education, occupation, and other filters are deliberate. |
-| **Voice quality** | Sample personas and later simulation voices sound specific, not generic. |
-| **Simulation history** | Prior runs did not reveal obvious audience mismatch. |
-
-If any check fails, revise the population before interpreting results.
+Every panel build is validated automatically — behavioral checks that agents act like humans, plus an honesty layer that measures (and admits) how well the panel is grounded. You can also rerun validation standalone at any time.
 
 ## Behavioral validation suite
 
-Where enabled, Sentia can run agents through canonical behavioral economics experiments:
+On every build, agents play five canonical behavioral economics experiments:
 
 | Experiment | What it tests |
 | --- | --- |
-| **Dictator game** | Generosity and social norms. |
-| **Trust game** | Trust and reciprocity. |
-| **Public goods** | Cooperation under self-interest. |
-| **Prisoner's dilemma** | Strategic cooperation. |
-| **Ultimatum** | Fairness and rejection thresholds. |
+| **Dictator game** (`dictator_game`) | Generosity and social norms. |
+| **Trust game** (`trust_game`) | Trust and reciprocity. |
+| **Public goods** (`public_goods_game`) | Cooperation under self-interest. |
+| **Prisoner's dilemma** (`prisoners_dilemma`) | Strategic cooperation. |
+| **Ultimatum** (`ultimatum_game`) | Fairness and rejection thresholds. |
 
-These tests help detect cohorts that behave implausibly in broad human decision contexts. Passing them does not prove the cohort is right for your product; it only improves confidence that the agents are not obviously broken.
+Targets: **pass rate ≥ 0.80** and **fidelity ≥ 0.70**. Fidelity compares agent response distributions to published human distributions using standard distributional similarity metrics. This approach follows Park et al. (2024), where generative agents reproduced human experiment effect sizes with r = 0.98.
 
-## Common failure patterns
+Passing does not prove the panel is right for your product. It only confirms the agents are not obviously broken.
 
-<AccordionGroup>
-  <Accordion title="The cohort sounds generic">
-    The audience brief is too broad or lacks evidence. Narrow the brief and attach more relevant research artifacts.
-  </Accordion>
+## Holdout backtest
 
-  <Accordion title="The cohort is too narrow">
-    The population may not have enough useful variance. Duplicate it and broaden one dimension, such as role, geography, or experience level.
-  </Accordion>
+For panels grounded in structured research, Sentia proves accuracy instead of asserting it:
 
-  <Accordion title="Agents miss known objections">
-    The relevant research is absent or not attached. Add transcripts, survey responses, persona docs, or recordings that contain those objections.
-  </Accordion>
+1. Before synthesis, about **20% of respondent rows** are held out.
+2. The panel is built from the remaining rows.
+3. The panel predicts the held-out respondents' answers, and predictions are scored against what those people actually said.
 
-  <Accordion title="The same design gets contradictory results">
-    Check whether the prompt changed, the cohort changed, or the design input changed. If the setup is stable, the study may be genuinely divided.
-  </Accordion>
-</AccordionGroup>
+The result is reported honestly:
+
+| Status | Meaning |
+| --- | --- |
+| `measured` | A real backtest ran; the score is genuine. |
+| `not_measurable: no_respondent_rows` | No structured respondent data to test against. |
+| `not_measurable: too_few_rows` | Fewer than the **25-row floor** — too little data for a meaningful test. |
+| `not_measurable: fully_synthetic` | The panel is census-only; there is nothing to hold out. |
+| `not_measurable: backtest_failed` | The test itself failed to run. |
+
+Negative normalized accuracy is surfaced as-is — Sentia never rounds a bad backtest up to "no data."
+
+### Normalized accuracy
+
+Raw accuracy is normalized against chance and the human ceiling:
+
+```text
+normalized = (raw − random) / (human_ceiling − random)
+```
+
+The human ceiling defaults to **0.85** — humans only predict their own behavior imperfectly, so a perfect model cannot score 1.0 raw. Normalized 1.0 means "as accurate as humans predicting humans."
+
+## Census calibration
+
+US census panels are additionally checked against census marginals: a distributional similarity score per attribute, plus the **worst attribute** called out so you know where the panel deviates most from the real distribution.
+
+## Representativeness
+
+Each demographic dimension is compared observed-vs-expected with a chi-squared test, so skews introduced during synthesis are flagged.
+
+## Attribute grounding statuses
+
+Every attribute of every agent is labeled:
+
+| Status | Meaning |
+| --- | --- |
+| `evidenced` | Directly supported by cited research. |
+| `inferred` | Reasoned from evidence, not stated in it. |
+| `synthetic` | Generated without evidence. Unsupported claims are demoted here. |
+| `uncertain` | Conflicting or weak support. |
+
+## Grounding-quality document
+
+Each build produces a grounding-quality summary: a headline, the data basis (census, evidence, or interview grounding), the percentage of attributes evidenced, evidenced vs. assumed attribute lists, sources, any [evidence clamp](/populations/build#panel-size-and-the-evidence-clamp), the holdout result, and census calibration.
+
+## Methodology manifest
+
+Every panel ships with a reproducibility receipt that records exactly how the panel was built — the spec revision, data sources, and build configuration behind it. A build without a manifest is treated as a fatal error — no panel exists without its receipt.
 
 ## What validation cannot tell you
 
 - It cannot replace human research judgment.
 - It cannot make weak or stale research artifacts reliable.
-- It cannot validate a cohort outside its intended scope.
+- It cannot validate a panel outside its intended scope.
 - It cannot prove a design will perform the same way after launch.
 
-Treat validation as a readiness check, not a guarantee.
-
-## When to revisit a population
-
-Revisit or rebuild when:
-
-- The audience definition changes.
-- You upload better research.
-- A report's voices feel off-audience.
-- The cohort has been reused across too many different questions.
-- Your team needs a sharper segment comparison.
+Treat validation as a readiness check, not a guarantee. Revisit a panel when the audience definition changes, you upload better research, or report voices feel off-audience.
 
 ## Next
 
 <CardGroup cols={2}>
-  <Card title="Build a population" icon="users-gear" href="/populations/build">
-    Revise or duplicate a cohort.
+  <Card title="Build a panel" icon="users-gear" href="/populations/build">
+    Revise or duplicate a panel.
   </Card>
   <Card title="Research grounding" icon="microphone" href="/populations/interview-grounding">
-    Improve cohort memory with better artifacts.
+    Improve grounding with better artifacts.
   </Card>
 </CardGroup>

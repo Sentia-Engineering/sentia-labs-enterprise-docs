@@ -1,26 +1,27 @@
 ---
 title: "GDPR data deletion"
 api: "DELETE /admin/data-deletion-request"
-description: "Permanent workspace data deletion via the GDPR right to erasure. Requires Owner role and explicit confirmation."
+description: "Immediate, permanent workspace erasure across every data store. Admin role plus explicit confirmation."
 ---
 
-Initiates **permanent deletion** of all workspace data across PostgreSQL, MongoDB, S3, Pinecone, OpenSearch, and backups (via KMS key revocation). Requires Owner role and the explicit confirmation phrase.
+Permanently erases all workspace data. The cascade runs **immediately and synchronously** — there is no soft-delete window, no scheduling, and no way to cancel once started.
 
-For workspace archival (reversible, non-destructive), use [`POST /admin/workspaces/{id}/archive`](/api-reference/endpoint/admin-workspaces) instead.
+**Auth:** Admin role. Note the path: `/admin/data-deletion-request`, **without** the `/api/v1` prefix.
 
-For the dashboard flow and conceptual details, see [GDPR](/security/gdpr).
+<Warning>
+This is irreversible. If you want a reversible path, soft-delete the workspace instead: `POST /api/v1/workspaces/:workspaceId/delete`, restorable via `/restore`. Export your data first — see [GDPR data export](/api-reference/endpoint/admin-data-export).
+</Warning>
 
 ## Request
 
 ```bash
 curl -X DELETE https://api.sentialabs.ai/admin/data-deletion-request \
   -H "Authorization: Bearer $SENTIA_TOKEN" \
-  -H "x-workspace-id: $WORKSPACE_ID" \
   -H "Content-Type: application/json" \
   -d '{
-    "workspaceId": "ws_8f9a2b...",
-    "reason": "Annual GDPR audit cleanup of historical workspace",
-    "confirmation": "DELETE ALL DATA"
+    "reason": "Contract ended; erasure requested by data controller",
+    "confirmation": "DELETE ALL DATA",
+    "notifyAdmins": true
   }'
 ```
 
@@ -28,86 +29,65 @@ curl -X DELETE https://api.sentialabs.ai/admin/data-deletion-request \
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `workspaceId` | UUID | ✅ | Must match `x-workspace-id` header (extra confirmation) |
-| `reason` | string | ✅ | Free-text reason; logged in audit |
-| `confirmation` | string | ✅ | Must be exactly `"DELETE ALL DATA"` |
-| `notifyEmail` | string | Optional | Email to notify when deletion completes |
-
-## Response — 200 OK
-
-```json
-{
-  "deletionRequestId": "del_8f9a2b...",
-  "workspaceId": "ws_8f9a2b...",
-  "status": "scheduled",
-  "scheduledFor": "2026-06-24T14:32:17Z",
-  "softDeleteWindow": "PT720H",
-  "notifyEmail": "owner@example.com"
-}
-```
+| `reason` | string | Yes | 1–500 chars; recorded in the erasure log |
+| `confirmation` | string | Yes | Must be exactly `"DELETE ALL DATA"` |
+| `notifyAdmins` | bool | Optional | Default `true` — email workspace admins on completion |
 
 ## What happens
 
-<Steps>
-  <Step title="Acknowledgment (immediate)">
-    Request is logged. Workspace transitions to soft-deleted state — UI access is revoked, API tokens return `403`, integrations are paused.
-  </Step>
-  <Step title="Soft-delete window (30 days)">
-    Existence-preserving for recovery in case of accident. Workspace data is still on disk but inaccessible.
-  </Step>
-  <Step title="Hard deletion (after 30 days)">
-    - PostgreSQL: cascade delete via FK constraints
-    - MongoDB: delete by `workspace_id`
-    - S3: list+delete under `s3://.../workspaces/{id}/*`
-    - Pinecone: delete-by-namespace
-    - OpenSearch: delete-by-index-pattern
-    - KMS: revoke per-tenant CMK → makes any residual backup data cryptographically unrecoverable
-  </Step>
-  <Step title="Certification (within 30 days post-hard-delete)">
-    A signed deletion certificate is delivered to `notifyEmail` (and the audit log of the parent system).
-  </Step>
-</Steps>
+Before anything is deleted, Sentia writes a `started` entry to an append-only, auditable **erasure log** (keyed by the erased workspace ID, so it survives the cascade). The cascade then erases the workspace across **every data store** — primary databases, vector indexes, caches, and object storage.
 
-## Cancelling
+A `completed` (or `failed`) entry is written at the end. If the `started` entry itself can't be written, nothing is deleted and the request fails.
 
-During the 30-day soft-delete window:
+## Response — 200 OK
 
-```bash
-DELETE /admin/data-deletion-request/del_8f9a2b...
+Per-stage results, one entry per data store in cascade order:
+
+```json
+{
+  "results": [
+    { "stage": "...", "deleted": 128000, "durationMs": 2140 },
+    { "stage": "...", "deleted": 4120, "durationMs": 8320 }
+  ]
+}
 ```
 
-Returns the workspace to active state. Integrations resume on their next sync schedule.
+## Per-subject erasure
 
-After hard-delete (30 days), cancellation is impossible. Data is unrecoverable.
+To erase a single data subject's twin instead of the whole workspace:
+
+```bash
+curl -X DELETE https://api.sentialabs.ai/admin/twin-erasure-request \
+  -H "Authorization: Bearer $SENTIA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "subjectExternalId": "user-4821",
+    "reason": "Erasure request from data subject",
+    "confirmation": "ERASE TWIN"
+  }'
+```
+
+Also Admin-only; `confirmation` must be exactly `"ERASE TWIN"`.
 
 ## Errors
 
-| Status | Code | Cause |
+<Note>
+The GDPR routes use a flat error body — `{"error": "<string>"}` — not the standard envelope.
+</Note>
+
+| Status | Body | Cause |
 | --- | --- | --- |
-| 403 | `role_insufficient` | Requires Owner role |
-| 422 | `confirmation_mismatch` | `confirmation` not exactly `"DELETE ALL DATA"` |
-| 409 | `already_scheduled` | Workspace already has a pending deletion request |
-
-## Audit logging
-
-The deletion request and its eventual completion are logged in the **parent audit log** (not the workspace's, which gets deleted). Retained 7 years per compliance.
-
-Includes:
-
-- Actor (the Owner who initiated)
-- Reason
-- Scheduled date
-- Cancellation events
-- Hard-delete completion
-- Certificate delivery
+| 403 | `{"error": "..."}` | Caller isn't an Admin |
+| 400 | `{"error": "Invalid deletion request", "details": ...}` | Bad reason/confirmation |
+| 500 | `{"error": "Failed to record the erasure start event. No data was deleted.", "retryable": true}` | Erasure log write failed — safe to retry; nothing was deleted |
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="GDPR (dashboard)" icon="user-shield" href="/security/gdpr">
-    Conceptual overview of the deletion cascade.
+    Conceptual overview of the erasure cascade.
   </Card>
   <Card title="Data export" icon="download" href="/api-reference/endpoint/admin-data-export">
-    Export workspace data before deleting (recommended).
+    Export workspace data before erasing.
   </Card>
 </CardGroup>

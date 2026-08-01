@@ -1,33 +1,22 @@
 ---
 title: "Create population"
-api: "POST /api/populations"
-description: "Build a new 10-100 agent population cohort."
+api: "POST /api/v1/populations"
+description: "Build a new panel from a spec, or let Sentia design one from a prompt with agent-create."
 ---
 
-Creates a new population. Generation runs asynchronously — the request returns immediately with status `building`.
+Creates a new panel (population). The build runs asynchronously — the request returns **202** with status `building`.
+
+**Auth:** Operator role or an API key with `populations:write`.
 
 ## Request
 
 ```bash
-curl -X POST https://api.sentialabs.ai/api/populations \
-  -H "Authorization: Bearer $SENTIA_TOKEN" \
-  -H "x-workspace-id: $WORKSPACE_ID" \
+curl -X POST https://api.sentialabs.ai/api/v1/populations \
+  -H "X-API-Key: $SENTIA_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "First-time enterprise admins — May 2026",
-    "description": "Admins evaluating Figma connection and onboarding clarity",
-    "agentCount": 50,
-    "cohort": {
-      "name": "Enterprise admins",
-      "folder": "Onboarding research"
-    },
-    "targetAudience": {
-      "ageMin": 28,
-      "ageMax": 60,
-      "locations": ["United States"],
-      "occupations": ["Design operations", "Product operations", "IT administration"],
-      "educationLevels": ["Bachelor's degree", "Master's degree"]
-    }
+    "spec": { "...": "your population spec" },
+    "idempotencyKey": "onboarding-admins-2026-07"
   }'
 ```
 
@@ -35,49 +24,66 @@ curl -X POST https://api.sentialabs.ai/api/populations \
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `name` | string | ✅ | Display name |
-| `description` | string | Optional | Internal documentation |
-| `agentCount` | int | ✅ | 10-100; 50 typical |
-| `targetAudience` | object | Optional | Demographic and audience filters used by the cohort studio. |
-| `cohort` | object | Optional | Cohort name/folder metadata. |
+| `spec` | object | Yes | The population spec — cohort, locale, size, and grounding configuration |
+| `idempotencyKey` | string | Optional | Same key within the dedupe window returns the original response instead of building twice |
 
-## Response — 201 Created
+## Response — 202 Accepted
 
 ```json
 {
-  "id": "pop_8f9a2b...",
-  "name": "First-time enterprise admins — May 2026",
-  "status": "building",
+  "populationId": "...",
+  "workspaceId": "...",
+  "name": "First-time enterprise admins",
   "agentCount": 50,
-  "createdAt": "2026-05-25T14:32:17Z",
-  "targetAudience": { "...": "..." }
+  "status": "building",
+  "locale": "en-US",
+  "country": "US",
+  "marketLabel": "United States",
+  "cohortPath": "onboarding/enterprise-admins",
+  "specRevision": 1,
+  "createdAt": "2026-07-31T14:32:17Z",
+  "links": {
+    "self": "/api/v1/populations/...",
+    "validate": "/api/v1/populations/.../validate"
+  }
 }
 ```
 
-After build completes, status transitions to `ready` (or `failed`). Subscribe to population webhooks where enabled.
+When the build finishes, subscribe to the `population.ready` [webhook event](/api-reference/webhooks) (Studio+) or poll `links.self`.
 
-## Status lifecycle
+## Simpler path: agent-create
 
-```
-draft → building → ready
-              ↘ failed
-```
+If you don't want to hand-write a spec, `POST /api/v1/populations/agent-create` has Sentia design the panel from a prompt (same auth, `populations:write`):
 
-See [Populations overview](/populations/overview).
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `prompt` | string | Yes | 1–8,000 chars describing who you want on the panel |
+| `artifactIds` | array | Optional | Up to 25 research artifacts to ground the panel |
+| `size` | int | Optional | 10–100 agents |
+| `idempotencyKey` | string | Optional | Dedupe key |
+| `origin` | enum | Optional | `sdk` \| `mcp` \| `api` |
+
+## Related routes
+
+The full population surface (same `populations:read` / `populations:write` scopes):
+
+`GET /api/v1/populations` (list), `GET`/`PATCH`/`DELETE /api/v1/populations/:id`, plus `/:id/people`, `/:id/provenance`, `/:id/sample-personas`, `/:id/spec/revisions`, `/:id/rebuild`, `/:id/cancel`, `/:id/duplicate`, `/:id/edit-draft`, `/:id/accuracy`, and `POST /api/v1/populations/census-preview`. See the [OpenAPI spec](/api-reference/introduction#openapi-spec) for schemas.
 
 ## Errors
 
 | Status | Code | Cause |
 | --- | --- | --- |
-| 422 | `validation_failed` | Filter or grounding misconfiguration |
-| 422 | `unsupported_combination` | Invalid cohort or audience configuration |
-| 422 | `quota_exceeded` | Workspace population quota exceeded |
+| 400 | Zod flatten | Body failed validation — see [Errors](/api-reference/errors#validation-errors) |
+| 400 | `VALIDATION_ERROR` | Population spec invalid |
+| 403 | `FORBIDDEN` | Missing `populations:write` scope or Operator role |
+| 409 | `CONFLICT` | A conflicting build is already in progress |
+| 503 | `POPULATION_BUILD_DISPATCH_FAILED` | Build couldn't be dispatched; retry |
 
 ## Next
 
 <CardGroup cols={2}>
   <Card title="Validate population" icon="check-double" href="/api-reference/endpoint/populations-validate">
-    Run the 5-experiment behavioral suite.
+    Run the behavioral validation suite.
   </Card>
   <Card title="Build a population (dashboard)" icon="users-gear" href="/populations/build">
     The wizard walkthrough.
